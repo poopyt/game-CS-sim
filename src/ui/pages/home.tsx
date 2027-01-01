@@ -137,7 +137,7 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
         name="All round"
         from={String(power)}
         to={String(power + Math.max(1, even.levels))}
-        note="Team Power. Spends all your cash, always on the cheapest drill next."
+        note="Puts all your cash into Team Power, cheapest drill first."
         button={
           <PriceButton
             label="Spend all cash on drills"

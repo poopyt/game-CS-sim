@@ -1,8 +1,8 @@
 # Eco Round
 
-A text-first idle esports manager. Sign five nobodies, train them up, and climb from a back-room LAN to the World League. The squad keeps playing while you are away. Nothing is for sale: no shop, no ads, no energy, no timers to skip.
+A text-first idle esports manager. Put five players in the right positions, pick a game plan for every kind of opponent, send out scouts, and climb from a back-room LAN to the World League. The squad keeps playing while you are away. Nothing is for sale: no shop, no ads, no energy, and a premium currency that can only be earned.
 
-It is an original game in the style of the idle shooter managers on the app stores. The teams, players, maps and numbers are its own. *Eco Round* is a working title, and the shooter everyone plays in it is called Breachline.
+It is an original game in the style of the idle shooter managers on the app stores. The teams, players, maps, portraits and numbers are its own. *Eco Round* is a working title, and the shooter everyone plays in it is called Breachline.
 
 ## Play
 
@@ -26,8 +26,8 @@ Each of these keeps its own career. To move one, use **Copy save** on the Club p
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the game and reloads as the code changes |
-| `npm run check` | Types and all tests, about 10 seconds |
-| `npm run balance` | Four simulated players, 40 days each, in a few seconds |
+| `npm run check` | Types and all tests, about half a minute |
+| `npm run balance` | Six simulated players, 40 days each, about 20 seconds |
 | `npm run build` | The one-file release |
 
 - [docs/PLAN.md](docs/PLAN.md): what the game is, what works, and what to build next

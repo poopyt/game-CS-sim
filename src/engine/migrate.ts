@@ -87,6 +87,7 @@ function toVersion2(old: Version1): GameState {
     const player = convert(found);
     state.scouting.report.unshift({ player, price: askingPrice(state, player) });
   }
+  state.scouting.report.splice(BALANCE.scouting.most);
 
   const { bestRank, matches, wins, seasonsWon, promotions, earned, signings } = old.career;
   state.career = {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../../src/balance/config.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
 import { advance, newGame, rankPower, readSave, run, SaveError, SAVE_VERSION, squadPower, writeSave } from '../../src/engine/index.ts';
 import { clubAt, HOUR } from '../helpers.ts';
@@ -67,6 +68,7 @@ describe('careers from version 1', () => {
     for (const found of Object.values(old.scouting.shortlist) as { id: number }[]) {
       expect(state.scouting.report.some((l) => l.player.id === found.id)).toBe(true);
     }
+    expect(state.scouting.report.length).toBeLessThanOrEqual(BALANCE.scouting.most);
 
     // At home where they are: not outclassed, and not walking over everybody either.
     const gap = squadPower(state) - rankPower(state.league.rank);
