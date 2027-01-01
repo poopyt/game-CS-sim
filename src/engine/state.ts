@@ -1,39 +1,58 @@
-import type { Attributes, RoleId } from '../content/roles.ts';
 import type { FacilityId } from '../content/facilities.ts';
 import type { MapId } from '../content/maps.ts';
+import type { MissionId } from '../content/missions.ts';
+import type { PageId } from '../content/pages.ts';
+import type { PlanId } from '../content/plans.ts';
+import type { RoleId } from '../content/roles.ts';
+import type { Stats } from '../content/stats.ts';
+import type { StyleId } from '../content/styles.ts';
 import type { StatLine, TeamSheet } from './match.ts';
 
 /**
  * Everything that gets saved, and nothing that can be worked out from it.
- * Costs, income, power and opponents are all derived (see selectors.ts), so
+ * Costs, income, Power and opponents are all derived (see selectors.ts), so
  * they can be rebalanced without touching anybody's save.
  */
 export interface GameState {
-  /** Seeds the whole career. Opponents are regenerated from it, never stored. */
+  /** Seeds the whole career. Opponents and matches are regenerated from it, never stored. */
   seed: number;
   /** Seconds of game time simulated so far. The engine's only clock. */
   beat: number;
   /** One random stream per system, so they cannot disturb each other. */
-  rng: { scouting: number; league: number };
+  rng: { scouting: number };
 
   org: { name: string; tag: string };
   cash: number;
+  /** Earned from missions, checkpoints and the daily login. There is no other way to get any. */
+  clout: number;
   fans: number;
-  /** Best rank banked by ending an era there, or null before the first one. */
-  legacy: number | null;
 
   players: Player[];
   nextPlayerId: number;
-  /** Who starts in each role. */
+  /** Who starts in each position. */
   lineup: Record<RoleId, number>;
-  /** Training belongs to the role, not the player: signing someone better never wastes it. */
-  training: Record<RoleId, number>;
+  /** Roster places bought with clout, on top of the standard ones. */
+  extraSlots: number;
+  /** Standing orders: how we play against each style of team. */
+  plans: Record<StyleId, PlanId>;
+  /** Jobs handed to the staff, once the playbook allows it. */
+  auto: { plan: boolean; five: boolean };
+  /** Drill levels. Each one adds a point to that stat for the whole team. */
+  drills: Stats;
   facilities: Partial<Record<FacilityId, number>>;
 
   scouting: {
-    nextFindAt: number;
-    /** Best player the scouts have found for each role since you last looked. */
-    shortlist: Partial<Record<RoleId, Player>>;
+    level: number;
+    /** When the level being built is ready, or null if the builders are free. */
+    upgradeDoneAt: number | null;
+    nextReportAt: number;
+    report: Listing[];
+    /** Players kept from one report to the next. */
+    held: Listing[];
+    /** Set aside from the last report before this one while the game was closed. Needs the Night shift page. */
+    night: Listing | null;
+    /** The position to look for. Needs the Wanted list page. */
+    wanted: RoleId | null;
   };
 
   league: {
@@ -43,6 +62,10 @@ export interface GameState {
     played: number;
     /** Row 0 is us; the rest line up with the opponents of this season. */
     table: TableRow[];
+    /** The best-of-three for a place in the next league, while it lasts. */
+    playoff: Playoff | null;
+    /** After a lost play-off: when the gatekeeper is up for another one. */
+    rematchAt: number;
   };
 
   /** The match being played, or null during the break before the next one. */
@@ -55,6 +78,21 @@ export interface GameState {
     startedAt: number;
     bestRank: number;
   };
+  /** Best rank banked by ending an era there, or null before the first one. */
+  legacy: number | null;
+  /** What the club has learned. Survives every era. */
+  pages: PageId[];
+
+  /** Steps already paid out, per mission. */
+  missions: Partial<Record<MissionId, number>>;
+  /** Highest rank whose checkpoint has been paid out. */
+  checkpoints: number;
+  daily: {
+    /** Day number of the last login that was paid out. */
+    day: number | null;
+    /** Logins paid out so far. Decides which day of the week comes next. */
+    count: number;
+  };
 
   career: CareerStats;
 }
@@ -62,17 +100,25 @@ export interface GameState {
 export interface Player {
   id: number;
   handle: string;
-  /** The role they grew up in. They can play others, just not as well. */
+  /** The position they play best. */
   role: RoleId;
-  tier: number;
-  /** Attribute profile around 1.0. Tier, training and bonuses multiply it. */
-  shape: Attributes;
+  /** A second position they have been taught, where nothing is lost either. */
+  second?: RoleId;
+  rarity: number;
+  /** As signed. Experience comes on top. */
+  stats: Stats;
   matches: number;
   kills: number;
   deaths: number;
   assists: number;
   /** Sum of match ratings; divide by matches for the average. */
   ratingSum: number;
+}
+
+/** A player in a scouting report. The price is settled when they are found. */
+export interface Listing {
+  player: Player;
+  price: number;
 }
 
 export interface TableRow {
@@ -82,27 +128,63 @@ export interface TableRow {
   diff: number;
 }
 
+export interface Playoff {
+  /** The rank we go up to if we win. */
+  target: number;
+  won: number;
+  lost: number;
+}
+
 export interface LiveMatch {
   seed: number;
   map: MapId;
-  /** Index of the opponent in this season's group. */
-  opponent: number;
+  /** Index of the opponent in this season's group, or null in a play-off. */
+  opponent: number | null;
   startedAt: number;
   endsAt: number;
-  /** Our squad as it was at the start; upgrades count from the next match. */
+  /** Our squad as it was at the start; changes count from the next match. */
   us: TeamSheet;
   playerIds: number[];
+  /** How each of our five felt that day, in points on every stat. */
+  form: number[];
+  /** Team Power at the start: ours, theirs. */
+  power: [number, number];
   /** Settled when the match starts and revealed as it plays. */
   score: [number, number];
   lines: Pick<StatLine, 'kills' | 'deaths' | 'assists' | 'rating'>[];
 }
 
+/** Counters and records for the whole career. Nothing here ever goes down, except the streak. */
 export interface CareerStats {
-  bestRank: number;
   matches: number;
   wins: number;
-  seasonsWon: number;
+  /** Wins in a row, now and at best. */
+  streak: number;
+  bestStreak: number;
+  /** Wins against a team with clearly more Power. */
+  upsets: number;
+  /** Wins with the plan that goes for their soft spot. */
+  counters: number;
+  planWins: Record<PlanId, number>;
+
+  titles: number;
+  perfect: number;
   promotions: number;
+  playoffs: number;
+  /** Eras seen through. */
+  eras: number;
+
   earned: number;
   signings: number;
+  swaps: number;
+  drills: number;
+  planChanges: number;
+
+  bestRank: number;
+  bestPower: number;
+  bestStat: number;
+  /** Lowest rarity in the best five we ever fielded. */
+  bestSet: number;
+  bestScouts: number;
+  mostFans: number;
 }

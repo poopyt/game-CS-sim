@@ -1,15 +1,46 @@
 import { BALANCE } from '../balance/config.ts';
-import { FACILITIES, FACILITY_IDS, type FacilityDef, type FacilityId, type StatId } from '../content/facilities.ts';
-import { ATTRIBUTES, ROLE_IDS, type Attributes, type RoleId } from '../content/roles.ts';
-import { tier, TIERS } from '../content/tiers.ts';
-import { milestones, saturate, stepCost } from './curves.ts';
-import { roleRating, sheetPower, type Fighter, type TeamSheet } from './match.ts';
+import { patchFor, type Patch } from '../content/eras.ts';
+import { FACILITIES, FACILITY_IDS, type BoostId, type FacilityDef, type FacilityId } from '../content/facilities.ts';
+import { CHAPTER_IDS, PAGE_IDS, PAGES, type PageId } from '../content/pages.ts';
+import type { PlanId } from '../content/plans.ts';
+import { ROLE_IDS, type RoleId } from '../content/roles.ts';
+import { scoutLevel, TOP_SCOUT_LEVEL } from '../content/scouts.ts';
+import { eachStat, STAT_IDS, type StatId, type Stats } from '../content/stats.ts';
+import { saturate, stepCost } from './curves.ts';
+import { roleRating, type Fighter, type TeamSheet } from './match.ts';
+import { build } from './players.ts';
 import type { GameState, Player } from './state.ts';
 
 /**
- * Everything worked out from the save: costs, income, power. The engine and the
+ * Everything worked out from the save: costs, income, Power. The engine and the
  * UI both read these, so the screen can never disagree with the rules.
  */
+
+// --- Playbook --------------------------------------------------------------
+
+export function knows(state: GameState, page: PageId): boolean {
+  return state.pages.includes(page);
+}
+
+/** Pages a banked rank is worth in total. */
+export function pagesFor(legacy: number | null): number {
+  const e = BALANCE.era;
+  if (legacy === null || legacy < e.unlockRank) return 0;
+  return Math.min(PAGE_IDS.length, e.firstPages + Math.floor((legacy - e.unlockRank) * e.pagesPerRank + 1e-9));
+}
+
+/** Pages earned and not chosen yet. */
+export function pagesToLearn(state: GameState): number {
+  return pagesFor(state.legacy) - state.pages.length;
+}
+
+/** Chapters are read in order: this is the next page of each one that still has any. */
+export function nextPages(state: GameState): PageId[] {
+  return CHAPTER_IDS.flatMap((chapter) => {
+    const next = PAGE_IDS.find((id) => PAGES[id].chapter === chapter && !knows(state, id));
+    return next ? [next] : [];
+  });
+}
 
 // --- Bonuses ---------------------------------------------------------------
 
@@ -22,44 +53,35 @@ export function facilityLevel(state: GameState, id: FacilityId): number {
   return state.facilities[id] ?? 0;
 }
 
-/** Jumps are for money only. Sudden leaps in strength or scouting would skip whole leagues. */
-const INCOME_STATS: ReadonlySet<StatId> = new Set(['sponsorIncome', 'prizeMoney', 'fanGain']);
-
 export function facilityBonus(def: FacilityDef, level: number): number {
-  const f = BALANCE.facilities;
-  const base = 1 + def.perLevel * level;
-  return INCOME_STATS.has(def.stat) ? base * milestones(level, f.milestoneEvery, f.milestoneMult) : base;
+  return 1 + (def.boost === 'drillDiscount' ? -1 : 1) * def.perLevel * level;
 }
 
-export function legacyBonus(legacy: number | null, stat: StatId): number {
-  if (legacy === null) return 1;
+export function legacyBonus(legacy: number | null): number {
   const e = BALANCE.era;
-  const income = e.first * Math.pow(e.perRank, legacy - e.unlockRank);
-  if (stat === 'strength') return Math.pow(income, BALANCE.era.strengthPower);
-  if (stat === 'sponsorIncome' || stat === 'prizeMoney') return income;
-  return 1;
+  return legacy === null ? 1 : e.first * Math.pow(e.perRank, legacy - e.unlockRank);
 }
 
 /**
- * Every multiplier on a stat, with where it came from. New systems (traits,
+ * Every multiplier on something, with where it came from. New systems (traits,
  * sponsors, gear...) plug in here and are picked up everywhere at once.
  */
-export function bonuses(state: GameState, stat: StatId): Bonus[] {
+export function bonuses(state: GameState, boost: BoostId): Bonus[] {
   const list: Bonus[] = [];
   for (const id of FACILITY_IDS) {
     const def: FacilityDef = FACILITIES[id];
     const level = facilityLevel(state, id);
-    if (def.stat === stat && level > 0) list.push({ source: def.name, mult: facilityBonus(def, level) });
+    if (def.boost === boost && level > 0) list.push({ source: def.name, mult: facilityBonus(def, level) });
   }
-  const legacy = legacyBonus(state.legacy, stat);
-  if (legacy !== 1) list.push({ source: 'Legacy', mult: legacy });
-  if (stat === 'sponsorIncome' && state.fans > 0) list.push({ source: 'Fans', mult: fanBonus(state.fans) });
+  const legacy = legacyBonus(state.legacy);
+  if (legacy !== 1 && (boost === 'sponsorIncome' || boost === 'prizeMoney')) list.push({ source: 'Legacy', mult: legacy });
+  if (boost === 'sponsorIncome' && state.fans > 0) list.push({ source: 'Fans', mult: fanBonus(state.fans) });
   return list;
 }
 
-export function totalBonus(state: GameState, stat: StatId): number {
+export function totalBonus(state: GameState, boost: BoostId): number {
   let total = 1;
-  for (const b of bonuses(state, stat)) total *= b.mult;
+  for (const b of bonuses(state, boost)) total *= b.mult;
   return total;
 }
 
@@ -84,49 +106,81 @@ export function bench(state: GameState): Player[] {
   return state.players.filter((p) => !starting.has(p.id));
 }
 
-export function trainingBonus(level: number): number {
-  const s = BALANCE.strength;
-  return Math.pow(s.perLevel, level - 1) * milestones(level, s.milestoneEvery, s.milestoneMult);
+export function rosterMax(state: GameState): number {
+  return BALANCE.scouting.roster + state.extraSlots;
 }
 
-export function experienceBonus(matches: number): number {
-  return 1 + saturate(matches, BALANCE.strength.experienceMax, BALANCE.strength.experienceHalf);
+/** Points that playing for us has added to every stat. */
+export function experience(player: Player): number {
+  return saturate(player.matches, BALANCE.players.experienceMax, BALANCE.players.experienceHalf);
 }
 
-/** A player's own ability, before anything the club adds. */
-export function talent(player: Player): number {
-  return tier(player.tier).strength * experienceBonus(player.matches);
+/** The line-up after putting a player in a position. If they already start elsewhere, the two swap. */
+export function lineupWith(state: GameState, role: RoleId, playerId: number): GameState['lineup'] {
+  const lineup = { ...state.lineup };
+  const from = ROLE_IDS.find((r) => lineup[r] === playerId);
+  if (from) lineup[from] = lineup[role];
+  lineup[role] = playerId;
+  return lineup;
 }
 
-/** How good a player is in a role: the number to compare two players by. */
-export function ratingIn(player: Player, role: RoleId): number {
-  return talent(player) * roleRating(player.shape, role);
+/** Is this a position they never learned? */
+export function offPosition(player: Player, role: RoleId): boolean {
+  return player.role !== role && player.second !== role;
 }
 
-/** Turn a player into match-ready attributes for the role they are filling. */
-export function fighter(state: GameState, player: Player, role: RoleId, club: number): Fighter {
-  const scale = BALANCE.strength.base * talent(player) * trainingBonus(state.training[role]) * club;
-  const attributes = {} as Attributes;
-  for (const a of ATTRIBUTES) attributes[a] = player.shape[a] * scale;
-  return { handle: player.handle, role, ...attributes };
+/**
+ * What a player brings to a position: their own stats, before the team's drills.
+ *
+ * Out of position they lose a share of everything, on top of having the wrong
+ * stats for the job. So an Entry makes a passable Sniper and a poor Captain.
+ * Somebody who was taught the position has trained the right stats for it.
+ */
+export function statsIn(state: GameState, player: Player, role: RoleId): Stats {
+  const extra = experience(player);
+  if (player.second === role && player.role !== role) {
+    const power = roleRating(player.stats, player.role);
+    return eachStat((stat) => player.stats[stat] + power * (build(role, stat) - build(player.role, stat)) + extra);
+  }
+  const lost = offPosition(player, role) && !knows(state, 'flex') ? BALANCE.players.offPosition : 0;
+  return eachStat((stat) => (player.stats[stat] + extra) * (1 - lost));
 }
 
-export function squadSheet(state: GameState): TeamSheet {
-  const club = totalBonus(state, 'strength');
+/** A player's Power in a position: the number on their card. */
+export function powerIn(state: GameState, player: Player, role: RoleId): number {
+  return Math.round(roleRating(statsIn(state, player, role), role));
+}
+
+export function squadSheet(state: GameState, lineup = state.lineup, plan: PlanId = state.plans.allrounders): TeamSheet {
   return {
     name: state.org.name,
     tag: state.org.tag,
-    fighters: ROLE_IDS.map((role) => fighter(state, starter(state, role), role, club)),
+    plan,
+    tempo: knows(state, 'tempo'),
+    fighters: ROLE_IDS.map((role): Fighter => {
+      const player = playerById(state, lineup[role]);
+      const own = statsIn(state, player, role);
+      return { handle: player.handle, role, stats: eachStat((stat) => own[stat] + state.drills[stat]) };
+    }),
   };
 }
 
-export function squadPower(state: GameState): number {
-  return sheetPower(squadSheet(state));
+export function drillPower(state: GameState): number {
+  let sum = 0;
+  for (const stat of STAT_IDS) sum += state.drills[stat];
+  return sum;
+}
+
+/** Team Power: the five cards added up, plus the drills. */
+export function squadPower(state: GameState, lineup = state.lineup): number {
+  let sum = drillPower(state);
+  for (const role of ROLE_IDS) sum += powerIn(state, playerById(state, lineup[role]), role);
+  return sum;
 }
 
 // --- Money and fans --------------------------------------------------------
 
-/** The yardstick all income and fees are quoted in: cash per second at a rank. */
+/** The yardstick all income and prices are quoted in: cash per second at a rank. */
 export function baseIncome(rank: number): number {
   return BALANCE.income.base * Math.pow(BALANCE.income.perRank, rank);
 }
@@ -152,8 +206,30 @@ export function fansWon(state: GameState, won: boolean): number {
 
 // --- Prices ----------------------------------------------------------------
 
-export function trainingPrice(level: number): number {
-  return stepCost(BALANCE.training.baseCost, BALANCE.training.costGrowth, level - 1);
+/** Price of the next point of one stat, with `level` already drilled. */
+export function drillPrice(state: GameState, level: number): number {
+  const { baseCost, costGrowth } = BALANCE.drills;
+  return Math.ceil(stepCost(baseCost, costGrowth, level) * totalBonus(state, 'drillDiscount'));
+}
+
+/** What spending everything on drills would buy, always the cheapest one next. */
+export function evenDrills(state: GameState): { drills: Stats; levels: number; cost: number } {
+  const drills = { ...state.drills };
+  let levels = 0;
+  let cost = 0;
+  for (;;) {
+    const stat = cheapestDrill(drills);
+    const price = drillPrice(state, drills[stat]);
+    if (!(cost + price <= state.cash)) return { drills, levels, cost };
+    cost += price;
+    drills[stat]++;
+    levels++;
+  }
+}
+
+/** The cheapest drill to run next. */
+export function cheapestDrill(drills: Stats): StatId {
+  return STAT_IDS.reduce((a, b) => (drills[b] < drills[a] ? b : a));
 }
 
 export function facilityPrice(id: FacilityId, level: number): number {
@@ -165,25 +241,71 @@ export function facilityUnlocked(state: GameState, id: FacilityId): boolean {
   return state.era.bestRank >= FACILITIES[id].unlockRank;
 }
 
-export function signingFee(state: GameState, player: Player): number {
-  return Math.ceil(tier(player.tier).feeMinutes * 60 * baseIncome(state.league.rank));
+export function facilityMax(id: FacilityId): number {
+  const def: FacilityDef = FACILITIES[id];
+  return def.max ?? Infinity;
+}
+
+/** What a club would ask for a player at our level, judged in their own position. */
+export function askingPrice(state: GameState, player: Player): number {
+  const { priceMinutes, priceGrowth } = BALANCE.scouting;
+  const minutes = priceMinutes * Math.pow(priceGrowth, powerIn(state, player, player.role) - 40);
+  return Math.ceil(minutes * 60 * baseIncome(state.league.rank));
+}
+
+export function sellPrice(state: GameState, player: Player): number {
+  return Math.floor(askingPrice(state, player) * BALANCE.scouting.sellShare);
 }
 
 // --- Scouting --------------------------------------------------------------
 
-export function beatsPerFind(state: GameState): number {
-  return Math.max(1, Math.round(BALANCE.scouting.beatsPerFind / totalBonus(state, 'scoutSpeed')));
+export function holdSlots(state: GameState): number {
+  return knows(state, 'watchlist') ? BALANCE.scouting.heldMore : BALANCE.scouting.held;
 }
 
-/** Relative chance of each tier. Each step up is favoured more as the eye improves. */
-export function scoutOdds(state: GameState): number[] {
-  const eye = (1 + BALANCE.scouting.eyePerRank * state.league.rank) * totalBonus(state, 'scoutEye');
-  return TIERS.map((t, i) => (state.career.bestRank >= t.unlockRank ? t.odds * Math.pow(eye, i) : 0));
+export interface ScoutUpgrade {
+  level: number;
+  cost: number;
+  /** Seconds of building. */
+  beats: number;
+}
+
+/** The next scouting level, or null at the top. */
+export function nextScouts(state: GameState): ScoutUpgrade | null {
+  const level = state.scouting.level + 1;
+  if (level > TOP_SCOUT_LEVEL) return null;
+  const { cost, minutes } = scoutLevel(level);
+  // They have built this before, in an earlier era.
+  const share = level <= state.career.bestScouts ? BALANCE.scouting.rebuild : 1;
+  return { level, cost: Math.round(cost * share), beats: Math.round(minutes * 60 * share) };
+}
+
+/** Clout to have the level in progress ready right now. */
+export function rushPrice(state: GameState): number {
+  const left = (state.scouting.upgradeDoneAt ?? state.beat) - state.beat;
+  return Math.max(1, Math.ceil(left / 60 / BALANCE.clout.minutes));
+}
+
+export function slotPrice(state: GameState): number {
+  return BALANCE.clout.slot + BALANCE.clout.slotStep * state.extraSlots;
 }
 
 // --- Eras ------------------------------------------------------------------
 
+export function currentPatch(state: GameState): Patch {
+  return patchFor(state.era.number);
+}
+
 /** An era can end once it has set a record worth banking. */
 export function canStartEra(state: GameState): boolean {
-  return state.era.bestRank >= Math.max(BALANCE.era.unlockRank, (state.legacy ?? -1) + 1);
+  return state.era.bestRank >= rankToEndEra(state);
+}
+
+export function rankToEndEra(state: GameState): number {
+  return Math.max(BALANCE.era.unlockRank, (state.legacy ?? -1) + 1);
+}
+
+/** Players who come along into the next era. */
+export function coreSlots(state: GameState): number {
+  return 1 + (knows(state, 'core') ? 1 : 0) + (knows(state, 'dynasty') ? 1 : 0);
 }

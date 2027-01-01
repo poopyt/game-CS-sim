@@ -1,7 +1,7 @@
 import { BALANCE } from '../balance/config.ts';
-import type { RoleId } from '../content/roles.ts';
 import { advance } from './advance.ts';
-import type { GameState, Player } from './state.ts';
+import { kept } from './scouting.ts';
+import type { GameState, Listing } from './state.ts';
 
 /** What the squad got up to while the game was closed. */
 export interface AwayReport {
@@ -16,13 +16,17 @@ export interface AwayReport {
   titles: number;
   fromRank: number;
   toRank: number;
-  /** New names on the shortlist. */
-  found: { role: RoleId; player: Player }[];
+  /** Play-offs lost along the way. Somebody to prepare for. */
+  playoffsLost: number;
+  /** Scouting level reached while away, if it changed. */
+  scouts: number | null;
+  /** Put aside by the night shift. */
+  find: Listing | null;
   /** Player id with the most match-star awards, if any matches were played. */
   star: number | null;
 }
 
-/** Full speed for the first day, then slower, so a forgotten week is neither lost nor overwhelming. */
+/** Full speed for two days, then slower, so a forgotten week is neither lost nor overwhelming. */
 export function beatsForAbsence(secondsAway: number): number {
   const t = BALANCE.time;
   const seconds = Math.max(0, Math.min(secondsAway, t.awayMaxDays * 86_400));
@@ -35,39 +39,42 @@ export function catchUp(state: GameState, secondsAway: number): AwayReport {
   const earnedBefore = state.career.earned;
   const fansBefore = state.fans;
   const fromRank = state.league.rank;
-  const listedBefore = new Set(Object.values(state.scouting.shortlist).map((p) => p.id));
+  const scoutsBefore = state.scouting.level;
+  const known = new Set(kept(state));
   const stars = new Map<number, number>();
-  let matches = 0;
-  let wins = 0;
-  let seasons = 0;
-  let titles = 0;
+  const seen = { matches: 0, wins: 0, seasons: 0, titles: 0, playoffsLost: 0 };
 
-  advance(state, beats, (event) => {
-    if (event.type === 'match') {
-      matches++;
-      if (event.won) wins++;
-      stars.set(event.star, (stars.get(event.star) ?? 0) + 1);
-    } else if (event.type === 'season') {
-      seasons++;
-      if (event.place === 0) titles++;
-    }
-  });
+  advance(
+    state,
+    beats,
+    (event) => {
+      if (event.type === 'match') {
+        seen.matches++;
+        if (event.won) seen.wins++;
+        stars.set(event.star, (stars.get(event.star) ?? 0) + 1);
+      } else if (event.type === 'season') {
+        seen.seasons++;
+        if (event.place === 0) seen.titles++;
+      } else if (event.type === 'playoff' && !event.won) {
+        seen.playoffsLost++;
+      }
+    },
+    true,
+  );
 
   let star: number | null = null;
   for (const [id, count] of stars) if (star === null || count > stars.get(star)!) star = id;
-  const shortlist = Object.entries(state.scouting.shortlist) as [RoleId, Player][];
+  const { level, night } = state.scouting;
   return {
     secondsAway,
     beats,
     cash: state.career.earned - earnedBefore,
     fans: state.fans - fansBefore,
-    matches,
-    wins,
-    seasons,
-    titles,
+    ...seen,
     fromRank,
     toRank: state.league.rank,
-    found: shortlist.filter(([, p]) => !listedBefore.has(p.id)).map(([role, player]) => ({ role, player })),
+    scouts: level > scoutsBefore ? level : null,
+    find: night && !known.has(night) ? night : null,
     star,
   };
 }

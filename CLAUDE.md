@@ -4,14 +4,15 @@ A text-first idle esports manager, made for its owner's own use. `docs/PLAN.md` 
 
 ## Commands
 
-- `npm run check`: types and all tests, about 10 seconds. Run it before every commit.
-- `npm run balance`: a month of simulated play. Run it after any change to strength, income, prices or time.
+- `npm run check`: types and all tests, about half a minute. Run it before every commit.
+- `npm run balance`: a month of simulated play, about 20 seconds. Run it after any change to strength, income, prices or time.
 - `npm run dev`, `npm run build`
 
 ## Rules
 
 - This is an original game. Names, teams, maps and text are invented here, never copied from another game or from real players and teams.
-- Nothing is for sale. The design rules are in `docs/PLAN.md` under "Nothing to pay for".
+- Nothing is for sale, and clout can only be earned. The design rules are in `docs/PLAN.md` under "Nothing to pay for".
+- The look is black, grey and yellow. Other colours belong to rarity. `docs/ARCHITECTURE.md`, "The screen", has the rest.
 - `src/engine`, `src/content`, `src/balance` and `src/narration` stay pure: no DOM, no clock, no `Math.random`.
 - Time passes only in `advance()`, and any way of slicing it gives the same save.
 - The UI reads `selectors.ts` and changes things only by sending a `Command`.

@@ -19,11 +19,6 @@ export function money(n: number): string {
   return '$' + compact(n);
 }
 
-/** Team strength. Like income, it keeps a decimal while small, so every early upgrade shows. */
-export function power(n: number): string {
-  return n < 1000 ? (Math.floor(n * 10) / 10).toFixed(1) : compact(n);
-}
-
 export function rate(n: number): string {
   return n < 100 ? '$' + n.toFixed(1) : money(n);
 }
@@ -36,14 +31,19 @@ export function percent(share: number): string {
   return Math.round(share * 100) + '%';
 }
 
-/** +24%, or -6%. */
-export function change(ratio: number): string {
-  const pc = Math.round((ratio - 1) * 100);
-  return (pc >= 0 ? '+' : '-') + Math.abs(pc) + '%';
+/** What a bonus adds: +24%, or −6%. */
+export function bonus(mult: number): string {
+  const pc = Math.round((mult - 1) * 100);
+  return (pc < 0 ? '−' + -pc : pc > 0 ? '+' + compact(pc) : '0') + '%';
 }
 
 export function signed(n: number): string {
-  return n > 0 ? '+' + n : String(n);
+  return n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+}
+
+/** 1 player, 2 players. */
+export function count(n: number, one: string, many = one + 's'): string {
+  return compact(n) + ' ' + (n === 1 ? one : many);
 }
 
 const PLACES = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
@@ -61,11 +61,12 @@ export function clock(seconds: number): string {
   return h > 0 ? [h, two(m), two(s % 60)].join(':') : [m, two(s % 60)].join(':');
 }
 
-/** A length of time: 42 min, 8h 12m, 3d 4h. */
+/** A length of time: 42 min, 8h 12m, 3d 4h, 2h. */
 export function span(seconds: number): string {
   const m = Math.floor(seconds / 60);
   if (m < 60) return m + ' min';
   const h = Math.floor(m / 60);
-  if (h < 24) return h + 'h ' + (m % 60) + 'm';
-  return Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+  const rest = (n: number, unit: string) => (n ? ' ' + n + unit : '');
+  if (h < 24) return h + 'h' + rest(m % 60, 'm');
+  return Math.floor(h / 24) + 'd' + rest(h % 24, 'h');
 }

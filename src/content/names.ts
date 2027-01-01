@@ -84,16 +84,16 @@ const SLEEK_SECOND = [
 ] as const;
 
 /**
- * Names for every team in a league at once, so that no two of them share a
- * word. Lower leagues are full of jokes; the top is full of brands.
+ * The name of the nth team ever seen in a division. Numbers close together
+ * never share a word, so neither do two teams in the same group. Lower leagues
+ * are full of jokes; the top is full of brands.
  */
-export function makeTeamNames(rng: Rng, polish: number, count: number): string[] {
-  const scrappy = { first: rng.shuffle(SCRAPPY_FIRST), second: rng.shuffle(SCRAPPY_SECOND) };
-  const sleek = { first: rng.shuffle(SLEEK_FIRST), second: rng.shuffle(SLEEK_SECOND) };
-  return Array.from({ length: count }, (_, i) => {
-    const kind = rng.chance(polish) ? sleek : scrappy;
-    return kind.first[i] + ' ' + kind.second[i];
-  });
+export function makeTeamName(seed: Rng, polish: number, nth: number): string {
+  const scrappy = { first: seed.shuffle(SCRAPPY_FIRST), second: seed.shuffle(SCRAPPY_SECOND) };
+  const sleek = { first: seed.shuffle(SLEEK_FIRST), second: seed.shuffle(SLEEK_SECOND) };
+  for (let i = 0; i < nth; i++) seed.next();
+  const kind = seed.chance(polish) ? sleek : scrappy;
+  return kind.first[nth % kind.first.length] + ' ' + kind.second[nth % kind.second.length];
 }
 
 /** "Parking Lot Pigeons" -> "PLP", "Velvet Order" -> "VORD". */

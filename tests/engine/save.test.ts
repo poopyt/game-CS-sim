@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { advance, newGame, readSave, run, SaveError, writeSave } from '../../src/engine/index.ts';
+import { BALANCE } from '../../src/balance/config.ts';
+import { ROLE_IDS } from '../../src/content/roles.ts';
+import { advance, newGame, rankPower, readSave, run, SaveError, SAVE_VERSION, squadPower, writeSave } from '../../src/engine/index.ts';
+import { clubAt, HOUR } from '../helpers.ts';
 
 describe('saves', () => {
   it('survive a round trip and carry on exactly where they left off', () => {
     const state = newGame(9);
-    run(state, { type: 'train', role: 'lurker', levels: 2 });
+    run(state, { type: 'drill', stat: 'nerve', levels: 2 });
+    run(state, { type: 'hold', playerId: state.scouting.report[0]!.player.id });
     advance(state, 50_000);
     const loaded = readSave(writeSave(state, 1234));
     expect(loaded.savedAt).toBe(1234);
@@ -15,9 +20,11 @@ describe('saves', () => {
   });
 
   it('stay small, however long the career', () => {
-    const state = newGame(9);
+    const state = clubAt(28, 9);
+    state.extraSlots = 8;
+    state.scouting.level = 10;
     advance(state, 5 * 86_400);
-    expect(writeSave(state, 0).length).toBeLessThan(12_000);
+    expect(writeSave(state, 0).length).toBeLessThan(14_000);
   });
 
   it.each([
@@ -40,5 +47,41 @@ describe('saves', () => {
     expect(loaded.league.played).toBe(state.league.played);
     advance(loaded, 1);
     expect(loaded.match).not.toBeNull();
+  });
+});
+
+describe('careers from version 1', () => {
+  it.each(['hour', 'day1', 'day9'])('carry on after %s: same club, same people, same place on the ladder', (name) => {
+    const text = readFileSync(new URL(`../fixtures/v1-${name}.json`, import.meta.url), 'utf8');
+    const old = JSON.parse(text).state;
+    const { state } = readSave(text);
+
+    expect(state.org).toEqual(old.org);
+    expect(state.beat).toBe(old.beat);
+    expect(state.league.rank).toBe(old.league.rank);
+    expect(state.legacy).toBe(old.legacy);
+    expect(state.career).toMatchObject({ matches: old.career.matches, wins: old.career.wins, titles: old.career.seasonsWon });
+    expect(state.players.map((p) => [p.id, p.handle, p.role, p.kills])).toEqual(
+      old.players.map((p: { id: number; handle: string; role: string; kills: number }) => [p.id, p.handle, p.role, p.kills]),
+    );
+    expect(state.lineup).toEqual(old.lineup);
+    for (const found of Object.values(old.scouting.shortlist) as { id: number }[]) {
+      expect(state.scouting.report.some((l) => l.player.id === found.id)).toBe(true);
+    }
+    expect(state.scouting.report.length).toBeLessThanOrEqual(BALANCE.scouting.most);
+
+    // At home where they are: not outclassed, and not walking over everybody either.
+    const gap = squadPower(state) - rankPower(state.league.rank);
+    expect(gap).toBeGreaterThan(-35);
+    expect(gap).toBeLessThan(60);
+    // Every goal reached along the way can still be collected.
+    expect(state.clout).toBe(0);
+    expect(run(state, { type: 'claimCheckpoints' }).ok).toBe(old.career.bestRank > 0);
+
+    expect(() => advance(state, 6 * HOUR)).not.toThrow();
+    expect(state.league.rank).toBeGreaterThanOrEqual(old.league.rank);
+    expect(new Set(ROLE_IDS.map((role) => state.lineup[role])).size).toBe(5);
+    expect(JSON.parse(writeSave(state, 0)).version).toBe(SAVE_VERSION);
+    expect(JSON.stringify(state)).not.toContain('null,null');
   });
 });

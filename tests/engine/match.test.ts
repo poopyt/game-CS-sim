@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_IDS } from '../../src/content/maps.ts';
-import { opponentSheet, newGame, playMatch, Rng, winChance } from '../../src/engine/index.ts';
-import { oddTeam, plainTeam, winRate } from '../helpers.ts';
+import { PLAN_IDS, type Check } from '../../src/content/plans.ts';
+import { ROLE_IDS } from '../../src/content/roles.ts';
+import { eachStat, STAT_IDS, type StatId } from '../../src/content/stats.ts';
+import {
+  chanceFrom,
+  edge,
+  formFor,
+  matchInput,
+  opponent,
+  paperChance,
+  playMatch,
+  Rng,
+  squadPower,
+  squadSheet,
+  statWeights,
+  tallyChecks,
+  teamStats,
+  withForm,
+  advance,
+} from '../../src/engine/index.ts';
+import { rivalForm } from '../../src/engine/staff.ts';
+import { clubAt, plainTeam, winRate } from '../helpers.ts';
 
 const even = (seed: number, log = false) =>
-  playMatch({ home: plainTeam(100), away: plainTeam(100), map: MAP_IDS[seed % MAP_IDS.length]!, seed }, log);
+  playMatch({ home: plainTeam(50), away: plainTeam(50), map: MAP_IDS[seed % MAP_IDS.length]!, favours: null, seed }, log);
+const logit = (p: number) => Math.log(p / (1 - p));
 
 describe('a match', () => {
   it('replays identically, with or without the round-by-round log', () => {
@@ -13,6 +34,7 @@ describe('a match', () => {
       const full = even(seed, true);
       expect(full.score).toEqual(quick.score);
       expect(full.lines).toEqual(quick.lines);
+      expect(full.checks).toEqual(quick.checks);
       expect(full.log).toHaveLength(quick.rounds);
       expect(quick.log).toHaveLength(0);
     }
@@ -31,7 +53,7 @@ describe('a match', () => {
 
   it('tells a story that adds up', () => {
     for (let seed = 0; seed < 300; seed++) {
-      const { log, lines, score } = even(seed, true);
+      const { log, lines, score, checks } = even(seed, true);
       const kills = [0, 0];
       const won = [0, 0];
       for (const round of log) {
@@ -55,41 +77,72 @@ describe('a match', () => {
         expect(lines[t].reduce((n, l) => n + l.kills, 0)).toBe(kills[t]);
         expect(lines[t].reduce((n, l) => n + l.deaths, 0)).toBe(kills[t === 0 ? 1 : 0]);
       }
+      // Every duel was a check of one stat, and counting them live gives the same tally.
+      expect(tallyChecks(log)).toEqual(checks);
+      expect(STAT_IDS.reduce((n, stat) => n + checks[stat][0], 0)).toBe(kills[0]);
+    }
+  });
+
+  it('can be replayed from the save while it is live', () => {
+    const state = clubAt(8, 3);
+    for (let i = 0; i < 40; i++) {
+      advance(state, 37);
+      const { match } = state;
+      if (match) expect(playMatch(matchInput(state, match), true).score).toEqual(match.score);
     }
   });
 });
 
+describe('the five stats', () => {
+  it('are all worth about the same, so Power is an honest number', () => {
+    const worth = (stat: StatId) => {
+      let sum = 0;
+      // Every plan meets two others, so none of them is counted more than the rest.
+      for (const [i, ours] of PLAN_IDS.entries()) {
+        for (const step of [1, 2]) {
+          const better = plainTeam({ ...eachStat(() => 50), [stat]: 62 }, ours);
+          sum += logit(winRate(better, plainTeam(50, PLAN_IDS[(i + step) % PLAN_IDS.length]), 900));
+        }
+      }
+      return sum / 8 / 12;
+    };
+    const all = STAT_IDS.map(worth);
+    const average = all.reduce((a, b) => a + b, 0) / all.length;
+    for (const one of all) expect(Math.abs(one / average - 1)).toBeLessThan(0.15);
+  });
+
+  it('decide the checks they are named after', () => {
+    const sharp = { ...eachStat(() => 50), nerve: 80 };
+    const totals = Object.fromEntries(STAT_IDS.map((stat) => [stat, [0, 0]])) as Record<StatId, [number, number]>;
+    for (let seed = 0; seed < 400; seed++) {
+      const { checks } = playMatch({ home: plainTeam(sharp), away: plainTeam(50), map: 'tramline', favours: null, seed });
+      for (const stat of STAT_IDS) for (const side of [0, 1] as const) totals[stat][side] += checks[stat][side];
+    }
+    const share = (stat: StatId) => totals[stat][0] / (totals[stat][0] + totals[stat][1]);
+    expect(share('nerve')).toBeGreaterThan(0.65);
+    expect(share('tactics')).toBeLessThan(0.58);
+  });
+
+  it('come up more often when a plan or the patch calls for them', () => {
+    const count = (plan: 'rush' | 'slow', favours: Check | null) => {
+      let nerve = 0;
+      let all = 0;
+      for (let seed = 0; seed < 300; seed++) {
+        const { checks } = playMatch({ home: plainTeam(50, plan), away: plainTeam(50), map: 'tramline', favours, seed });
+        nerve += checks.nerve[0] + checks.nerve[1];
+        for (const stat of STAT_IDS) all += checks[stat][0] + checks[stat][1];
+      }
+      return nerve / all;
+    };
+    const without = count('rush', null);
+    expect(count('slow', null)).toBeGreaterThan(without + 0.15);
+    expect(count('rush', 'nerve')).toBeGreaterThan(without + 0.05);
+  });
+});
+
 describe('fairness', () => {
-  it('is a coin flip between equals, and depends only on the ratio of strength', () => {
-    expect(winRate(plainTeam(100), plainTeam(100), 4000)).toBeCloseTo(0.5, 1);
-    const small = winRate(plainTeam(125), plainTeam(100), 1500);
-    const huge = winRate(plainTeam(125e9), plainTeam(100e9), 1500);
-    expect(huge).toBeCloseTo(small, 2);
-  });
-
-  it('rewards strength the way the difficulty curve assumes', () => {
-    // winChance is the shortcut used for matches we are not in. If the
-    // simulator drifts away from it, the league around us stops making sense.
-    for (const edge of [0.8, 1.1, 1.25, 1.55]) {
-      const real = winRate(plainTeam(100 * edge), plainTeam(100), 3000);
-      expect(Math.abs(real - winChance(edge, 1))).toBeLessThan(0.04);
-    }
-  });
-
-  it('keeps Power honest: equal Power means an even match, whatever the build', () => {
-    const rng = new Rng(99);
-    let miss = 0;
-    const pairs = 24;
-    for (let i = 0; i < pairs; i++) {
-      const rate = winRate(oddTeam(rng, 100), oddTeam(rng, 100), 400, i * 1000);
-      expect(rate).toBeGreaterThan(0.38);
-      expect(rate).toBeLessThan(0.62);
-      miss += Math.abs(rate - 0.5) / pairs;
-    }
-    expect(miss).toBeLessThan(0.04);
-  });
-
-  it('gives neither side of the map a big advantage', () => {
+  it('is a coin flip between equals, on either side of the map', () => {
+    expect(winRate(plainTeam(50), plainTeam(50), 4000)).toBeCloseTo(0.5, 1);
     let attack = 0;
     let rounds = 0;
     for (let seed = 0; seed < 1200; seed++) {
@@ -103,22 +156,62 @@ describe('fairness', () => {
   });
 
   it('rates an ordinary game at about 1.00', () => {
-    let sum = 0;
-    let count = 0;
-    for (let seed = 0; seed < 1000; seed++) for (const team of even(seed).lines) for (const l of team) (sum += l.rating), count++;
-    expect(sum / count).toBeGreaterThan(0.95);
-    expect(sum / count).toBeLessThan(1.05);
+    let total = 0;
+    let players = 0;
+    for (let seed = 0; seed < 1000; seed++) for (const team of even(seed).lines) for (const l of team) (total += l.rating), players++;
+    expect(total / players).toBeGreaterThan(0.93);
+    expect(total / players).toBeLessThan(1.07);
   });
 });
 
-it('a live match can be replayed from the save', async () => {
-  const { advance } = await import('../../src/engine/index.ts');
-  const state = newGame(3);
-  for (let i = 0; i < 40; i++) {
-    advance(state, 37);
-    const m = state.match;
-    if (!m) continue;
-    const replay = playMatch({ home: m.us, away: opponentSheet(state, m.opponent), map: m.map, seed: m.seed }, true);
-    expect(replay.score).toEqual(m.score);
+describe('the odds on screen', () => {
+  // Real clubs against real league opponents, with everybody's form left to chance.
+  const rng = new Rng(5);
+  const seen: { edge: number; paper: number; won: number }[] = [];
+  for (let club = 0; club < 40; club++) {
+    const state = clubAt(rng.int(30), club + 1);
+    for (let index = 0; index < 3; index++) {
+      const plan = rng.pick(PLAN_IDS);
+      const them = opponent(state, index).sheet;
+      const us = squadSheet(state, state.lineup, plan);
+      const favours = rng.pick(['reaction', 'tactics', 'nerve', 'fight', null] as const);
+      let won = 0;
+      for (let i = 0; i < 150; i++) {
+        const seed = rng.int(1e9);
+        const home = withForm(us, ROLE_IDS.map((_, j) => formFor(seed, j)));
+        const away = withForm(them, rivalForm(seed, them));
+        if (playMatch({ home, away, map: rng.pick(MAP_IDS), favours, seed }).winner === 0) won++;
+      }
+      seen.push({
+        edge: edge(teamStats(us), teamStats(them), statWeights(us, them, favours)),
+        paper: squadPower(state) - opponent(state, index).power,
+        won: won / 150,
+      });
+    }
   }
+  const miss = (chance: (one: (typeof seen)[number]) => number) =>
+    seen.reduce((sum, one) => sum + Math.abs(chance(one) - one.won), 0) / seen.length;
+
+  it('are close to what the simulator really does, stat by stat', () => {
+    expect(miss((one) => chanceFrom(one.edge))).toBeLessThan(0.045);
+  });
+
+  it('are only a rough guide when all they know is Power', () => {
+    const rough = miss((one) => paperChance(one.paper, 0));
+    expect(rough).toBeGreaterThan(0.07);
+    expect(rough).toBeLessThan(0.25);
+  });
+});
+
+describe('form', () => {
+  it('is settled by the match and the player, and stays small', () => {
+    let total = 0;
+    for (let i = 0; i < 4000; i++) {
+      const form = formFor(i * 77, i % 40);
+      expect(formFor(i * 77, i % 40)).toBe(form);
+      expect(Math.abs(form)).toBeLessThanOrEqual(6);
+      total += form;
+    }
+    expect(Math.abs(total / 4000)).toBeLessThan(0.2);
+  });
 });

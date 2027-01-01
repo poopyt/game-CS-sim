@@ -6,7 +6,7 @@
 ui           Preact pages. Shows the state and sends commands.
   narration  Words and number formats. Turns a match log into commentary.
     engine   The rules. Same input, same output, every time.
-      content, balance   Leagues, roles, maps, tiers, names; global numbers.
+      content, balance   Stats, positions, rarities, styles, missions, names; global numbers.
 
 tools        The simulated players. They sit beside the UI and use the same engine.
 ```
@@ -15,39 +15,71 @@ A layer only knows about the ones below it. (One type goes the other way: the na
 
 Everything under the UI compiles without browser or Node types (`tsconfig.engine.json`), so reaching for `document` or `process` there is a compile error. A test also looks for clocks and unseeded dice. That is what makes it possible to swap text for graphics later, or run a month of play in a few seconds.
 
-## Four promises
+## Five promises
 
-1. **Time only passes in `advance(state, seconds)`.** Calling it once for a day or 86,400 times for a second gives the same save. Being away is therefore the same as leaving the game open, and there are no separate offline rules to balance.
-2. **The UI never changes the state.** It sends a `Command` through `run()` and gets back either `ok` or the reason it was refused.
-3. **What can be worked out is not saved.** Prices, income, Power and opponents come from `selectors.ts` and `league.ts`. Rebalancing never touches a save, and a save stays around 5 KB for life.
-4. **Luck comes from seeds.** Scouting and the league each have their own dice, so a new roll in one never changes the other.
+1. **Time only passes in `advance(state, seconds)`.** Calling it once for a day or 86,400 times for a second gives the same save.
+2. **Away is the same game with half the money.** `catchUp()` runs the same `advance()` and passes it one number, the pay. There are no separate offline rules to balance.
+3. **The UI never changes the state.** It sends a `Command` through `run()` and gets back either `ok` or the reason it was refused.
+4. **What can be worked out is not saved.** Prices, income, Power, odds and opponents come from `selectors.ts`, `staff.ts` and `league.ts`. Rebalancing never touches a save, and a save stays under 14 KB for life.
+5. **Luck comes from seeds.** Scouting, the league and a player's form each have their own dice, so a new roll in one never changes the others.
+
+## The engine, file by file
+
+| File | What it decides |
+| --- | --- |
+| `advance.ts` | The clock. Jumps to whatever is due next: match, season, report, scouts |
+| `match.ts` | One match, duel by duel, from two team sheets and a seed |
+| `odds.ts` | The chance to win, from the stats that will be checked. The same weights as the match, without playing it |
+| `staff.ts` | Judgement: the best five, the best plan, form, match-ups |
+| `league.ts`, `season.ts` | Opponents and gatekeepers; fixtures, prizes, promotion, play-offs |
+| `scouting.ts`, `players.ts` | Reports, scouting levels, and rolling a player |
+| `goals.ts` | Missions, checkpoints, daily login |
+| `selectors.ts` | Everything the screen asks about the state |
+| `commands.ts` | Everything a player can do, new eras included |
+| `save.ts`, `migrate.ts` | Reading and writing careers, old ones too |
 
 ## A match
 
 `startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every three seconds. So closing the game half-way through cannot change a result.
 
-Strengths are compared as logarithms. Only the ratio between two teams matters, and a match behaves the same at 100 Power and at 30 million.
+Every duel in the log says which stat it checked and who won it. The commentary, the tally under it and the missions all read that.
+
+Only differences between two teams matter, so a match behaves the same at 200 Team Power and at 800.
 
 ## Where new things go
 
 | To add | Change |
 | --- | --- |
-| A facility | One row in `content/facilities.ts`. The price, the effect, the save and the HQ page follow. |
-| A league, map or talent tier | One row in its file in `content`. A seventh tier also needs a colour in `ui/style.css`. |
-| A bonus from any new source | `bonuses()` in `engine/selectors.ts`. Every price, income and Power figure picks it up. |
+| A facility | One row in `content/facilities.ts`, and an icon with the same id in `ui/icons.tsx`. |
+| A mission | One row in `content/missions.ts`. If it counts something new: an entry in `METRICS`, its case in `goals.ts`, and a number in `career`, which changes the save. |
+| A page in the playbook | One row in `content/pages.ts`, and `knows(state, 'id')` where it makes a difference. |
+| A style of opponent | One row in `content/styles.ts`. Its points have to add up to 0. Careers that exist need a standing order for it, which changes the save. |
+| A league or map | One row in its file in `content`. A league also needs a gatekeeper in front of it. |
+| A rarity | One row in `content/rarities.ts`, a column in `content/scouts.ts`, and a colour in `ui/style.css`. |
 | Something the player can do | A case in `Command` and `run()` in `engine/commands.ts`, and a button that sends it. |
 | A system that runs on its own clock | A file in `engine`, its state in `state.ts`, and its next due time in `advance()`. |
 | A new kind of news | `GameEvent` in `engine/events.ts`, and its wording in `ui/client.ts`. Events are for feeds; the engine never reads them back. |
-| A change to the match rules | `engine/match.ts`. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. The tests say if `MATCH_SHARPNESS` or the role weights need fitting again. |
-| A change to the save | Bump `SAVE_VERSION` in `engine/save.ts` and add the step to `MIGRATIONS`. |
+| A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. A test compares the two. |
+| A change to the save | Bump `SAVE_VERSION` in `engine/save.ts` and add the step to `MIGRATIONS` in `migrate.ts`, with an old save in `tests/fixtures`. |
 
 After anything that touches strength, income, prices or time, run `npm run balance` and read [SCALING.md](SCALING.md).
 
+## The screen
+
+One page at a time under a match bar and a header, with the tabs at the bottom. From 1,000 pixels wide, the match moves to a column of its own.
+
+- `app.tsx` is the frame, `cover.tsx` the screens that replace it: welcome, back from away, playing elsewhere, a save that will not open.
+- `pages/` has one file per tab. Each also says when its tab gets a dot.
+- `live.tsx` and `plans.tsx` are the match and the game plans, used by several pages.
+- `client.ts` owns real time, saving, and the news. It also remembers whatever takes some thinking, until a command or an event changes something.
+- Portraits are drawn from a hash of the player's name, so nothing about them is saved.
+- In `style.css`, yellow is for what is ours and what can be pressed. Colours other than that belong to rarity. Striped tape only goes around building sites.
+
 ## Saving
 
-`ui/client.ts` owns real time and saving. It writes after every command and on a timer, through a `SaveSlot` (`ui/storage.ts`):
+`ui/client.ts` writes after every command and on a timer, through a `SaveSlot` (`ui/storage.ts`):
 
-- **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account uses. Bursts become one write, failures are retried, and the header says "Not saving!" when two in a row are missed.
+- **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account uses. Bursts become one write, failures are retried, and the header says "Not saving" when two in a row are missed.
 - **Anywhere else:** the browser's local storage.
 
 Two open copies of one career would undo each other's work, so whoever opened it last is the one playing, and the older copy stands down. On claude.ai a device also looks before it writes, so a phone that slept cannot overwrite what the laptop did since.
@@ -58,11 +90,11 @@ A save that cannot be read is never replaced. The game stops and says so.
 
 | Folder | Protects |
 | --- | --- |
-| `tests/engine` | The promises above, fair matches, spending, the roster, eras, saves |
+| `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version |
 | `tests/pacing` | The shape of a month, one simulated player per file so they run side by side |
-| `tests/ui` | Saving: two tabs, two devices, a store that fails or never answers |
+| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers |
 | `tests/content.test.ts` | Content tables, invented names, number formats, no clocks or loose dice |
 
 ## The build
 
-Vite packs everything, font included, into one HTML file. It runs from any web host, from disk, and as the private claude.ai page. `CLAUDE.md` says how to update that page.
+Vite packs everything, fonts included, into one HTML file. It runs from any web host, from disk, and as the private claude.ai page. `CLAUDE.md` says how to update that page.

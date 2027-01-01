@@ -2,134 +2,183 @@
 
 How the numbers grow, why the climb takes about a month, and how to change that safely.
 
-The numbers live in [`src/balance/config.ts`](../src/balance/config.ts). Prices and odds of single items sit with the item in `src/content`. Divisions are counted from rank 0 (Back-Room LAN III) to rank 29 (World League I).
+The global numbers live in [`src/balance/config.ts`](../src/balance/config.ts). Prices, odds and weights of single items sit with the item in `src/content`. Divisions are counted from rank 0 (Back-Room LAN III) to rank 29 (World League I).
 
 ## The idea
 
-- Each division, opponents are ×1.55 stronger.
-- A training level makes a role 3% stronger, with a 20% jump every 25 levels. That averages 3.75% a level. Each level costs 15% more than the last.
-- So a division takes about 12 more levels in every role, and costs ×5.3 as much as the one before.
-- Income grows ×1.6 per division, or about ×1.8 with fans.
+Strength is counted in points and grows by adding. Money grows by multiplying.
 
-Left alone, each division would take three times as long as the last. That gap is what slows an idle game down as you climb. Everything else exists to close part of it: better players, experience, the Practice Room, and the bonus from earlier eras. With all of them, the calendar stretches by 20 to 30% per division in the upper half.
+- A player has five stats, mostly between 20 and 110. Their **Power** is the average of those stats, weighted by what their position needs.
+- **Team Power** is the five Powers added up, plus one point for every drill level. It starts around 200 and ends around 800.
+- Each division asks for about 20 points more than the last. Income grows ×1.3 per division, and a drill costs ×1.4 more per level.
 
-## The formulas
+So every division costs more than it pays for, and the gap is closed by better players, experience, a better game plan, and what earlier eras left behind. That gap is what slows the climb down.
 
-| What | Formula | Today |
+Small numbers are on purpose. A +9 on a card means the same on day one and on day thirty.
+
+## Power
+
+| Part | Worth at the top | How it grows |
 | --- | --- | --- |
-| Price of a training level | `baseCost × costGrowth^(level − 1)` | $10, then 15% more each time |
-| Strength from training | `perLevel^(level − 1) × milestoneMult^⌊level / 25⌋` | level 50 is ×6.1, level 100 is ×39 |
-| Experience | `1 + max × matches / (matches + half)` | +12.5% after 300 matches, never above +25% |
-| A player's strength | `tier × experience × training × club bonuses` | |
-| Middle team of a division | `basePower × powerGrowth^rank` | 88, then ×1.55 each |
-| Base income per second | `base × perRank^rank` | $2, then ×1.6 each |
-| Sponsor bonus from fans | `(1 + fans / scale)^power` | about ×1.1 per division |
-| Legacy, on income | `first × perRank^(banked rank − 12)` | ×1.5 banked at rank 12, ×7.6 at rank 29 |
-| Legacy, on strength | the income bonus to the power `strengthPower` | ×1.15 and ×2.0 |
-| Chance to win a match | `1 / (1 + (theirs / ours)^6.3)` | table below |
+| The five | about 400 | Rarity sets the average: 40, 49, 59, 70, 82 |
+| Experience | about 35 | Up to +8 on every stat, half of that after 400 matches |
+| Drills | about 300 | One point of one stat per level |
+| Match-ups | −6 to about +30 | Plans, and the pages that improve them |
 
-| Our Power compared with theirs | ×0.8 | ×0.9 | ×1 | ×1.1 | ×1.25 | ×1.5 | ×2 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Chance to win | 20% | 34% | 50% | 65% | 80% | 93% | 99% |
+The weights in [`roles.ts`](../src/content/roles.ts) add up to 1 both per position and per stat. That is why Team Power is at once the sum of five players and the sum of five team stats. A new position has to keep that property, and a test checks it.
 
-Within a group, teams range from ×0.78 to ×1.2 of the middle one.
+**Out of position**, every stat drops by a tenth (until the Flex drills page), and the stats that now count are the wrong ones:
+
+| Plays as | Entry | Sniper | Support | Lurker | Captain |
+| --- | --- | --- | --- | --- | --- |
+| **Entry** | | 17% | 35% | 24% | 36% |
+| **Sniper** | 11% | | 22% | 23% | 28% |
+| **Support** | 31% | 24% | | 25% | 11% |
+| **Lurker** | 22% | 26% | 26% | | 25% |
+| **Captain** | 38% | 35% | 17% | 29% | |
+
+The average is 25%. A stronger player in the wrong place can still beat the right one: an Epic Support makes a slightly better Captain than a Rare Captain does.
+
+## A match
+
+Every duel is one check: a fight (Attack against Defense), Reaction, Tactics or Nerve. What decides how often each comes up:
+
+| | Share of the checks |
+| --- | --- |
+| Attackers' plan | 35% go to its check (45% with Tempo) |
+| Defenders' plan | 15% (25% with Tempo) |
+| The era's patch | 12% |
+| The rest | An opening duel leans on Reaction, a late one on Nerve, the middle on fights and Tactics |
+
+On top of the stats comes form: every player is up to 6 points better or worse on the day, usually within 3. It shows after the match, or before it with the Form guide.
+
+What is left is a chance to win. On paper, from Team Power alone:
+
+| Our Power minus theirs | −60 | −40 | −20 | −10 | 0 | +10 | +20 | +40 | +60 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Chance to win | 12% | 20% | 34% | 42% | 50% | 58% | 66% | 80% | 88% |
+
+With equal Power, the best plan against a team's soft spot wins clearly more often than a plan that plays into their strength. `odds.ts` works out the true chance from the stats that will be checked. Over 200,000 simulated matches it was within about two points.
+
+**Match-ups** put that in points: how much our plans are worth against the teams in this group. They count towards promotion, so a well-prepared squad goes up with less Power.
 
 ## The ladder
 
-Times are for a simulated player who opens the game six times a day for five minutes, as the median of three careers.
+`middle team = base + step × rank ^ bend`, which today is `184 + 28.8 × rank ^ 0.9`.
 
-| Division | Middle team | Base income | Reached |
-| --- | --- | --- | --- |
-| Back-Room LAN III | 88 | $2/s | start |
-| Open Ladder III | 328 | $8/s | 19 min |
-| City Circuit III | 1,220 | $33/s | 3.6 h |
-| Regional League III | 4,544 | $137/s | 13 h |
-| National League III | 16.9K | $562/s | 19 h |
-| Contender Series III | 63.0K | $2,305/s | day 1.2 |
-| Continental League III | 234K | $9,444/s | day 2.7 |
-| Premier Circuit III | 873K | $38.6K/s | day 4.9 |
-| Grand Tour III | 3.25M | $158K/s | day 10.5 |
-| World League III | 12.1M | $649K/s | day 18.2 |
-| World League I | 29.1M | $1.66M/s | day 30 |
+Times are for a simulated player who opens the game six times a day for five minutes.
+
+| Division | Middle team | To go up into it | Base income | Reached |
+| --- | --- | --- | --- | --- |
+| Back-Room LAN III | 184 | | $2/s | start |
+| Open Ladder III | 261 | 251 | $4.4/s | 17 min |
+| City Circuit III | 328 | 318 | $9.7/s | 68 min |
+| Regional League III | 392 | 382 | $21/s | 6 h |
+| National League III | 454 | 444 | $47/s | 15 h |
+| Contender Series III | 514 | 504 | $102/s | 23 h |
+| Continental League III | 572 | 562 | $225/s | day 2.8 |
+| Premier Circuit III | 630 | 620 | $494/s | day 6 |
+| Grand Tour III | 687 | 677 | $1,086/s | day 10.4 |
+| World League III | 743 | 733 | $2,385/s | day 22 |
+| World League I | 780 | 770 | $4,031/s | day 28 |
+
+Teams in a group range from 16 points below the middle to 14 above. A gatekeeper has 8 points less than the middle of the league it guards, and plays a stronger version of its style.
+
+## Scouting
+
+| Level | Common | Uncommon | Rare | Epic | Legendary | Price | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 100% | | | | | | |
+| 2 | 85% | 15% | | | | $800 | 2 min |
+| 3 | 75% | 20% | 5% | | | $15K | 15 min |
+| 4 | 64% | 27% | 9% | | | $400K | 1 h |
+| 5 | 54% | 31% | 13.5% | 1.5% | | $12M | 3 h |
+| 6 | 45% | 33% | 18% | 4% | | $250M | 6 h |
+| 7 | 37% | 33% | 22% | 7.5% | 0.5% | $3.5B | 10 h |
+| 8 | 30% | 32% | 25% | 11.5% | 1.5% | $30B | 16 h |
+| 9 | 24% | 30% | 27% | 16% | 3% | $180B | 24 h |
+| 10 | 20% | 27% | 28% | 20% | 5% | $900B | 36 h |
+
+A level the club has had in an earlier era costs a tenth of both. A player's price depends on their Power and on our division, and is fixed when the report arrives.
 
 ## A month, measured
 
-`tools/bot.ts` plays whole careers on a human schedule through the same commands the screen uses. Medians of three careers:
+`tools/bot.ts` plays whole careers on a human schedule through the same commands the screen uses.
 
-| Player | Opens the game | First new era | Grand Tour | Top division | Visits with nothing to buy |
+| Player | Opens the game | First new era | Grand Tour | World League I | Visits with nothing to do |
 | --- | --- | --- | --- | --- | --- |
-| Devoted | 21 × 6 min a day | day 1.5 | day 8.6 | day 26 | 23% |
-| Regular | 6 × 5 min a day | day 1.5 | day 10.5 | day 30 | 0% |
-| Tapper | 6 × 5 min, always buys the cheapest | day 1.5 | day 10.9 | day 34 | 0% |
-| Casual | 3 × 3 min a day | day 1.5 | day 12.5 | day 35 | 0% |
+| Devoted | 21 × 6 min a day | day 1.5 | day 7 | day 21 | 34% |
+| Regular | 6 × 5 min a day | day 1.5 | day 10 | day 28 | 5% |
+| Never writes a plan | 6 × 5 min | day 1 | day 14 | day 28 | 5% |
+| Tapper, buys whatever is cheapest | 6 × 5 min | day 2 | day 18 | day 36 | 0% |
+| Casual | 3 × 3 min a day | day 1.5 | day 19 | day 37 | 1% |
+| Never starts a new era | 6 × 5 min | | day 13 | day 39 | 49% |
 
-Luck moves the top division by a few days either way, so compare medians, not single runs.
+Luck moves a single career by a few days, so compare medians. Win rates stay around 50% throughout, because every promotion finds equals again.
+
+Clout comes to about 1,600 in a month, and there is always something to spend it on.
 
 ## What each number does
 
-A regular player over 60 days, one change at a time, medians of three careers:
+A regular player, one change at a time, medians of three careers:
 
-| Change | Continental | Grand Tour | Top division |
-| --- | --- | --- | --- |
-| **As it is** | **day 2.7** | **day 10.5** | **day 30** |
-| `ladder.powerGrowth` 1.50 | 2.1 | 4.7 | 10.5 |
-| `ladder.powerGrowth` 1.60 | 6.7 | 29.6 | not reached |
-| `training.costGrowth` 1.14 | 2.5 | 5.8 | 14.5 |
-| `training.costGrowth` 1.145 | 2.6 | 7.6 | 22.5 |
-| `training.costGrowth` 1.155 | 3.0 | 12.2 | 50.7 |
-| `training.costGrowth` 1.16 | 4.5 | 16.5 | not reached |
-| `income.perRank` 1.55 | 3.1 | 14.1 | 53.5 |
-| `income.perRank` 1.65 | 2.5 | 7.6 | 20.5 |
-| All strength +10% | 2.6 | 9.9 | 26.0 |
-| All strength +25% | 2.5 | 7.5 | 23.0 |
-| All strength +50% | 2.2 | 6.0 | 17.7 |
-| All income ×2 | 2.5 | 8.5 | 19.8 |
-| All income ×4 | 2.0 | 5.5 | 15.9 |
-| `era.perRank` 1.08 | 2.7 | 11.9 | 38.5 |
-| `era.perRank` 1.12 | 2.6 | 9.5 | 22.8 |
-| No eras at all | 2.5 | 18.0 | not reached |
+| Change | Best rank on day 14 | On day 28 | Grand Tour III | World League I |
+| --- | --- | --- | --- | --- |
+| **As it is** | **24** | **28** | **day 10** | **day 28** |
+| `ladder.step` 28 | 26 | 31 | day 7 | day 19 |
+| `ladder.step` 29.6 | 23 | 25 | day 15 | after day 30 |
+| `drills.costGrowth` 1.35 | 29 | 33 | day 5 | day 14 |
+| `drills.costGrowth` 1.45 | 22 | 25 | day 19 | after day 30 |
+| `income.perRank` 1.27 | 23 | 25 | day 15 | after day 30 |
+| `income.perRank` 1.33 | 26 | 30 | day 7 | day 20 |
+| `income.base` ×2 | 27 | 32 | day 8 | day 18 |
+| `time.awayPay` 1, full pay | 27 | 32 | day 7 | day 15 |
+| `time.awayPay` 0.25 | 23 | 26 | day 17 | after day 30 |
+| No income bonus from eras | 23 | 25 | day 17 | after day 30 |
+| `era.perRank` 1.08 | 25 | 32 | day 9 | day 18 |
+| No experience | 22 | 25 | day 20 | after day 30 |
+| `clout.minutes` 6, half the worth | 24 | 29 | day 13 | day 28 |
 
-The growth rates are by far the most sensitive. Move them in steps of 0.005.
+The growth rates are the sensitive ones. Move `ladder.step` in steps of 0.2 and the cost and income rates in steps of 0.01.
 
 ## Room for new systems
 
-Only the ratio between us and the opponents matters, so a new bonus can be cancelled out exactly:
+Only the distance between us and the opponents matters, so a new bonus can be cancelled out:
 
-1. Decide what the bonus is worth at the top division. Call it ×B strength.
-2. Income counts for less: ×C income is worth about ×C^0.26 strength, so doubling income is like +20% strength.
-3. Multiply `ladder.powerGrowth` by `(B × C^0.26)^(1/29)`.
+1. Decide what it is worth at World League I, in points of Team Power.
+2. Doubling all income counts as about 25 points, and ×1.5 as about 12.
+3. Add `points / 20.7` to `ladder.step`. (20.7 is 29 ^ 0.9.)
 4. Run `npm run balance` and compare with the month above.
 
-For ×1.5 strength and ×1.5 income, the budget in [PLAN.md](PLAN.md), that turns 1.55 into 1.578. Tried over three careers each:
+Tried with double income, three careers each:
 
-| | Top division |
+| | World League I |
 | --- | --- |
-| As it is | day 29.9 / 32.5 / 30.0 |
-| Both bonuses, nothing adjusted | day 15.5 / 17.0 / 15.1 |
-| Both bonuses, ladder raised to match | day 30.2 / 32.7 / 29.8 |
+| As it is | day 28.2 / 28.1 / 28.9 |
+| Income doubled | day 17.6 / 16.6 / 19.1 |
+| Income doubled, `ladder.step` 30.0 | day 27.2 / 28.2 / 28.6 |
 
-This assumes the bonus grows steadily with rank. One that arrives all at once will still be felt when it arrives, which is often the point.
+This assumes a bonus that grows steadily. One that arrives all at once will be felt when it arrives, which is often the point.
 
 ## What keeps it from running away
 
-- **Legacy is a record, not a sum.** It counts the best rank ever banked, so repeating short eras pays nothing.
-- **Each era helps less than the one before.** A banked division is worth about a fifth of a division next time. That share, `ln(era.perRank) × (1 + strengthPower × 3.8) / ln(5.3 / 1.8)`, has to stay well under 1, or eras would feed themselves for ever.
-- **Buildings jump for money only.** The ×1.5 milestones apply to income facilities. A sudden leap in strength would skip whole leagues.
-- **Talent opens up by league,** so a lucky find on day one cannot flatten the first week.
+- **Eras pay for a record, not for repeating.** Pages and the income bonus come from the best rank ever banked, so short eras over and over earn nothing.
+- **Pages are not strength.** They show more and do more. A month with eras ends about two divisions above a month without.
+- **Rarity depends on the scouts, and the scouts take time.** A rich club still waits for level 6.
 - **Promotion needs Power as well as a top-two finish.** Otherwise a long absence would hand a weak squad enough lucky seasons to strand it in a league where it only loses.
 - **Fans have diminishing returns,** so they never become the only thing worth building.
 
 ## Changing it
 
 ```
-npm run balance                                          four players, 40 days
+npm run balance                                          six players, 40 days
 npm run balance -- --profile regular --days 60 --seed 2
-npm run balance -- --set training.costGrowth=1.145       try a number without editing the file
-npm run balance -- --set facility.practice.costGrowth=1.3
+npm run balance -- --set ladder.step=29.2                try a number without editing the file
+npm run balance -- --set scout.4.cost=6e6                level 5 at half the price
 ```
 
-- **Length of the climb:** `ladder.powerGrowth` or `training.costGrowth`.
-- **The first hour:** `start.cash`, `income.base`, `training.baseCost`, `ladder.basePower`.
-- **How much eras matter:** `era.perRank`.
+- **Length of the climb:** `ladder.step`, or `drills.costGrowth`.
+- **The first hour:** `start.cash`, `income.base`, `drills.baseCost`, `ladder.base`.
+- **How much eras matter:** `era.perRank`, and what the pages in `content/pages.ts` do.
 
-`tests/pacing` holds the shape of the month: a fast start, a first new era around day two, the top division in about four weeks, never ten days without a new record, and no shortcut from playing more. If one of those fails after a change, either the change or the target is wrong. Look at the month, then decide which.
+`tests/pacing` holds the shape of the month: a fast start, a first new era within three days, the top division in about four weeks, never ten days without a new record, and no shortcut from playing more. If one of those fails after a change, either the change or the target is wrong. Look at the month, then decide which.

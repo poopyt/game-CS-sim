@@ -1,97 +1,253 @@
 import { useState } from 'preact/hooks';
-import { BALANCE } from '../../balance/config.ts';
+import { patchFor } from '../../content/eras.ts';
 import { rankName } from '../../content/leagues.ts';
-import { canStartEra, legacyBonus } from '../../engine/index.ts';
-import { compact, money, percent, span, times } from '../../narration/format.ts';
-import { Section, type PageProps } from '../bits.tsx';
+import { makeTag } from '../../content/names.ts';
+import { CHAPTER_IDS, CHAPTERS, PAGE_IDS, PAGES, type PageId } from '../../content/pages.ts';
+import {
+  canStartEra,
+  coreSlots,
+  currentPatch,
+  legacyBonus,
+  nextPages,
+  pagesFor,
+  pagesToLearn,
+  powerIn,
+  rankToEndEra,
+  type GameState,
+} from '../../engine/index.ts';
+import { bonus, compact, count, money, percent, span } from '../../narration/format.ts';
+import { classes, Section, type PageProps } from '../bits.tsx';
+import { PlayerCard } from '../cards.tsx';
+import type { Client } from '../client.ts';
+import { Icon } from '../icons.tsx';
 
 export function ClubPage({ client }: PageProps) {
   const { state } = client;
-  const { career } = state;
   return (
     <>
-      <p class="lead">
-        <b>{state.org.name}</b> ({state.org.tag}), {span(state.beat)} in business.
-      </p>
+      <Playbook client={client} />
       <Era client={client} />
-      <Section title="Career">
-        <table class="stats two">
-          <tbody>
-            <Fact name="Best league" value={rankName(career.bestRank)} />
-            <Fact name="Matches" value={compact(career.matches)} />
-            <Fact name="Win rate" value={career.matches ? percent(career.wins / career.matches) : '-'} />
-            <Fact name="Seasons won" value={compact(career.seasonsWon)} />
-            <Fact name="Players signed" value={compact(career.signings)} />
-            <Fact name="Fans" value={compact(state.fans)} />
-            <Fact name="Earned in total" value={money(career.earned)} />
-          </tbody>
-        </table>
-      </Section>
+      <Career state={state} />
+      <Name client={client} />
       <Saves client={client} />
     </>
   );
 }
 
-function Fact(props: { name: string; value: string }) {
-  return (
-    <tr>
-      <td>{props.name}</td>
-      <td>{props.value}</td>
-    </tr>
-  );
-}
+// --- The playbook ----------------------------------------------------------
 
-/** Prestige, told as what really happens to shooters: a sequel comes out and everyone starts again. */
-function Era({ client }: Pick<PageProps, 'client'>) {
+function Playbook({ client }: { client: Client }) {
   const { state } = client;
-  const [sure, setSure] = useState(false);
-  const ready = canStartEra(state);
-  const target = Math.max(BALANCE.era.unlockRank, (state.legacy ?? -1) + 1);
-  const offer = ready ? state.era.bestRank : target;
-  const row = (rank: number | null) =>
-    times(legacyBonus(rank, 'sponsorIncome')) + ' money, ' + times(legacyBonus(rank, 'strength')) + ' strength';
-
+  const left = pagesToLearn(state);
+  const open = nextPages(state);
   return (
-    <Section title={'Breachline ' + state.era.number} aside={span(state.beat - state.era.startedAt) + ' so far'}>
-      <p>
-        When a new version of the game ships, every team starts from the bottom again. Your ladder rank, cash, fans, training
-        and HQ reset. Your players, their experience and your legacy carry over.
+    <Section title="Playbook" aside={left > 0 ? count(left, 'page') + ' to choose' : state.pages.length + ' of ' + PAGE_IDS.length + ' pages'}>
+      <p class="facts">
+        {left > 0
+          ? 'Choose what the club has learned. Chapters are read from top to bottom, and pages are never lost again.'
+          : 'Pages are what the club learns from a whole era. They make the next climb easier to read, and they are never lost.'}
       </p>
-      <ul class="plain">
-        <li>
-          Legacy now <b>{row(state.legacy)}</b>
-        </li>
-        <li>
-          {ready ? 'If you move on now' : 'After reaching ' + rankName(target)} <b>{row(offer)}</b>
-        </li>
-      </ul>
-      {ready && !sure && (
-        <button type="button" class="key" onClick={() => setSure(true)}>
-          Move on to Breachline {state.era.number + 1}
-        </button>
-      )}
-      {ready && sure && (
-        <div class="pair">
-          <button
-            type="button"
-            class="key danger"
-            onClick={() => {
-              client.send({ type: 'newEra' });
-              setSure(false);
-            }}
-          >
-            Yes, start again
-          </button>
-          <button type="button" class="key quiet" onClick={() => setSure(false)}>
-            Not yet
-          </button>
-        </div>
-      )}
+      <div class="playbook">
+        {CHAPTER_IDS.map((chapter) => (
+          <section key={chapter}>
+            <h3>
+              {CHAPTERS[chapter].name} <small>{CHAPTERS[chapter].does}</small>
+            </h3>
+            <ol>
+              {PAGE_IDS.filter((id) => PAGES[id].chapter === chapter).map((id) => (
+                <Page key={id} client={client} id={id} known={state.pages.includes(id)} next={left > 0 && open.includes(id)} />
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
     </Section>
   );
 }
 
-function Saves({ client }: Pick<PageProps, 'client'>) {
+function Page(props: { client: Client; id: PageId; known: boolean; next: boolean }) {
+  const { client, id, known, next } = props;
+  const { name, does } = PAGES[id];
+  return (
+    <li class={classes(known && 'known', next && 'next')}>
+      <Icon id={known ? 'check' : next ? 'next' : 'lock'} />
+      <div>
+        <b>{name}</b>
+        {known && <span class="hidden"> (learned)</span>}
+        <p>{does}</p>
+        {next && (
+          <button type="button" class="main" onClick={() => client.send({ type: 'learn', page: id })}>
+            Learn {name}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+// --- Eras ------------------------------------------------------------------
+
+/** Starting over, told as what really happens to shooters: a new version ships and the ladder is wiped. */
+function Era({ client }: { client: Client }) {
+  const { state } = client;
+  const [leaving, setLeaving] = useState(false);
+  const { number, startedAt, bestRank } = state.era;
+  const patch = currentPatch(state);
+  const ready = canStartEra(state);
+  const bank = ready ? bestRank : rankToEndEra(state);
+  const pages = pagesFor(bank) - pagesFor(state.legacy);
+  return (
+    <Section title={'Era ' + number + ': ' + patch.name} aside={span(state.beat - startedAt)}>
+      <p class="facts">{patch.notes}</p>
+      <p class="facts">
+        {ready
+          ? 'You can start a new era now, or keep climbing first: every record rank makes it worth more.'
+          : 'A new era opens at ' + rankName(bank) + '. Best in this one: ' + rankName(bestRank) + '.'}
+      </p>
+      <dl class="trade">
+        <div>
+          <dt>You get</dt>
+          <dd>
+            {count(pages, 'playbook page')} for {rankName(bank)}, and {bonus(legacyBonus(bank))} income instead of {bonus(legacyBonus(state.legacy))}.
+          </dd>
+        </div>
+        <div>
+          <dt>You keep</dt>
+          <dd>
+            {count(coreSlots(state), 'player')} of your choice, clout, playbook, roster places, missions and records. Scouting levels you had before cost a tenth.
+          </dd>
+        </div>
+        <div>
+          <dt>You lose</dt>
+          <dd>Your rank, cash, fans, drills, club upgrades, scouting level and everybody else.</dd>
+        </div>
+      </dl>
+      {ready && !leaving && (
+        <button type="button" class="main wide" onClick={() => setLeaving(true)}>
+          Plan era {number + 1}: {patchFor(number + 1).name.toLowerCase()}
+        </button>
+      )}
+      {ready && leaving && <Leave client={client} stay={() => setLeaving(false)} />}
+    </Section>
+  );
+}
+
+/** The last choice of an era: who comes along. */
+function Leave({ client, stay }: { client: Client; stay: () => void }) {
+  const { state } = client;
+  const slots = coreSlots(state);
+  const own = (id: number) => state.players.find((p) => p.id === id)!;
+  const ranked = [...state.players].sort((a, b) => powerIn(state, b, b.role) - powerIn(state, a, a.role));
+  const [keep, setKeep] = useState(() => ranked.slice(0, slots).map((p) => p.id));
+  const tap = (id: number) => setKeep((now) => (now.includes(id) ? now.filter((other) => other !== id) : [...now, id].slice(-slots)));
+  const going = keep.filter((id) => own(id));
+  const next = patchFor(state.era.number + 1);
+  return (
+    <div class="leave">
+      <h3>
+        Who comes along? <small>{going.length + ' of ' + slots}</small>
+      </h3>
+      <p class="facts">
+        {next.name}: {next.notes}
+      </p>
+      <div class="bench">
+        {ranked.map((player) => (
+          <PlayerCard
+            key={player.id}
+            id={player.id}
+            name={player.handle}
+            level={player.rarity}
+            role={player.role}
+            power={powerIn(state, player, player.role)}
+            chosen={keep.includes(player.id)}
+            short
+            tap={tap}
+          />
+        ))}
+      </div>
+      <div class="actions">
+        <button
+          type="button"
+          class="main"
+          onClick={() => {
+            if (client.send({ type: 'newEra', keep: going }).ok) document.getElementById('page')?.scrollTo(0, 0);
+            stay();
+          }}
+        >
+          Start era {state.era.number + 1}
+        </button>
+        <button type="button" class="ghost" onClick={stay}>
+          Keep climbing
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// --- Records and housekeeping ----------------------------------------------
+
+function Career({ state }: { state: GameState }) {
+  const { career } = state;
+  const facts: [string, string][] = [
+    ['In business for', span(state.beat)],
+    ['Highest rank', rankName(career.bestRank)],
+    ['Most Team Power', compact(career.bestPower)],
+    ['Matches', compact(career.matches)],
+    ['Won', career.matches ? percent(career.wins / career.matches) : '–'],
+    ['Longest winning streak', compact(career.bestStreak)],
+    ['Seasons won', compact(career.titles)],
+    ['Play-offs won', compact(career.playoffs)],
+    ['Players signed', compact(career.signings)],
+    ['Most fans', compact(career.mostFans)],
+    ['Earned in total', money(career.earned)],
+    ['Eras seen through', compact(career.eras)],
+  ];
+  return (
+    <Section title="Career">
+      <table class="prices">
+        <tbody>
+          {facts.map(([name, value]) => (
+            <tr key={name}>
+              <td>{name}</td>
+              <td>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  );
+}
+
+function Name({ client }: { client: Client }) {
+  const { org } = client.state;
+  const [name, setName] = useState(org.name);
+  return (
+    <Section title="Team name">
+      <form
+        class="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          client.send({ type: 'rename', name, tag: tagFor(name) });
+        }}
+      >
+        <label class="hidden" for="rename">
+          Team name
+        </label>
+        <input id="rename" maxLength={24} autocomplete="off" value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <button type="submit" class="ghost" disabled={!name.trim() || name.trim() === org.name}>
+          Rename
+        </button>
+      </form>
+    </Section>
+  );
+}
+
+/** Up to four letters for a team name somebody typed. */
+export function tagFor(name: string): string {
+  return makeTag(name).replace(/[^A-Z0-9]/g, '') || 'ECO';
+}
+
+function Saves({ client }: { client: Client }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [sure, setSure] = useState(false);
@@ -118,38 +274,39 @@ function Saves({ client }: Pick<PageProps, 'client'>) {
 
   return (
     <Section title="Your save">
-      <p>The game saves itself on this device. Copy the save to back it up or move it to another one.</p>
-      <div class="pair">
-        <button type="button" class="key quiet" onClick={copy}>
+      <p class="facts">The game saves by itself. Copy the save to keep a backup or to move it somewhere else.</p>
+      <div class="actions">
+        <button type="button" class="ghost" onClick={copy}>
           Copy save
         </button>
-        <button type="button" class="key quiet" disabled={!text.trim()} onClick={load}>
+        <button type="button" class="ghost" disabled={!text.trim()} onClick={load}>
           Load pasted save
         </button>
       </div>
       <label for="save-text">Paste a save here</label>
-      <textarea
-        id="save-text"
-        rows={3}
-        spellcheck={false}
-        value={text}
-        onInput={(e) => setText(e.currentTarget.value)}
-      />
+      <textarea id="save-text" rows={3} spellcheck={false} value={text} onInput={(e) => setText(e.currentTarget.value)} />
       {note && <p role="status">{note}</p>}
-      {sure ? (
-        <div class="pair">
-          <button type="button" class="key danger" onClick={() => client.startOver()}>
-            Delete this career
+      <div class="actions">
+        {sure ? (
+          <>
+            <button type="button" class="danger" onClick={() => client.startOver()}>
+              Delete this career
+            </button>
+            <button type="button" class="ghost" onClick={() => setSure(false)}>
+              Keep it
+            </button>
+          </>
+        ) : (
+          <button type="button" class="ghost" onClick={() => setSure(true)}>
+            Start over from nothing
           </button>
-          <button type="button" class="key quiet" onClick={() => setSure(false)}>
-            Keep it
-          </button>
-        </div>
-      ) : (
-        <button type="button" class="key quiet" onClick={() => setSure(true)}>
-          Start over from nothing
-        </button>
-      )}
+        )}
+      </div>
     </Section>
   );
+}
+
+/** A page to choose or an era to end. */
+export function clubWaiting(state: GameState): boolean {
+  return pagesToLearn(state) > 0 || canStartEra(state);
 }

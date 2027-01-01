@@ -1,12 +1,13 @@
 import { SIM_VERSION } from './match.ts';
+import { MIGRATIONS } from './migrate.ts';
 import type { GameState } from './state.ts';
 
 /**
  * Save files. Bump SAVE_VERSION whenever GameState changes shape and add the
- * step that upgrades the previous version, so no career is ever lost to an
- * update.
+ * step that upgrades the previous version to migrate.ts, so no career is ever
+ * lost to an update.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 const MAGIC = 'eco-round';
 
@@ -19,9 +20,6 @@ interface SaveFile {
   savedAt: number;
   state: GameState;
 }
-
-/** MIGRATIONS[n] turns a version n state into a version n + 1 state. */
-const MIGRATIONS: Record<number, (old: any) => any> = {};
 
 export class SaveError extends Error {}
 
