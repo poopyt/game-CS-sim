@@ -245,6 +245,7 @@ export class Client {
   begin(name: string, tag: string): void {
     this.fresh = false; // First, because a fresh game is never saved.
     this.send({ type: 'rename', name, tag });
+    this.send({ type: 'tutorial', go: 'start' });
   }
 
   dismissAway(): void {

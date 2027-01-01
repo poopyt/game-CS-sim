@@ -10,6 +10,7 @@ import { GoalsPage } from './pages/goals.tsx';
 import { HomePage, homeWaiting } from './pages/home.tsx';
 import { LeaguePage } from './pages/league.tsx';
 import { ScoutsPage, scoutsWaiting } from './pages/scouts.tsx';
+import { SettingsPage } from './pages/settings.tsx';
 import { SquadPage, squadWaiting } from './pages/squad.tsx';
 import { NextMatch } from './plans.tsx';
 
@@ -23,6 +24,7 @@ const PAGES = [
   { id: 'league', name: 'League', view: LeaguePage, waiting: nothing },
   { id: 'goals', name: 'Goals', view: GoalsPage, waiting: nothing },
   { id: 'club', name: 'Club', view: ClubPage, waiting: clubWaiting as Waiting },
+  { id: 'settings', name: 'Settings', view: SettingsPage, waiting: nothing },
 ] as const;
 
 function pageFromHash() {

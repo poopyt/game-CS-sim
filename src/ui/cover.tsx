@@ -2,12 +2,12 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { BALANCE } from '../balance/config.ts';
 import { rankName } from '../content/leagues.ts';
+import { makeTag } from '../content/names.ts';
 import { ROLES } from '../content/roles.ts';
 import { powerIn } from '../engine/index.ts';
 import { compact, count, money, percent, span } from '../narration/format.ts';
 import { Rarity } from './bits.tsx';
 import type { Client } from './client.ts';
-import { tagFor } from './pages/club.tsx';
 import { Portrait } from './portrait.tsx';
 import { keeps } from './storage.ts';
 
@@ -60,7 +60,7 @@ export function Welcome({ client }: { client: Client }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          client.begin(name.trim() || 'Basement Five', name.trim() ? tagFor(name) : 'B5');
+          client.begin(name.trim() || 'Basement Five', name.trim() ? makeTag(name) : 'B5');
         }}
       >
         <label for="team-name">Name your team</label>
@@ -92,7 +92,7 @@ function Bring({ client }: { client: Client }) {
           }
         }}
       >
-        <label for="bring-save">Where you played before, open the Club page and press "Copy save". Then paste it here.</label>
+        <label for="bring-save">Where you played before, open Settings (the Club page in older versions) and press "Copy save". Then paste it here.</label>
         <textarea
           id="bring-save"
           rows={3}

@@ -1,5 +1,6 @@
 import { BALANCE } from '../balance/config.ts';
 import { ROLE_IDS } from '../content/roles.ts';
+import { NORMAL_SPEED } from '../content/speeds.ts';
 import { STAT_IDS } from '../content/stats.ts';
 import { STYLES, type StyleDef } from '../content/styles.ts';
 import type { Emit } from './events.ts';
@@ -39,6 +40,7 @@ export function startMatch(state: GameState): void {
     seed: fixture.seed,
     map: fixture.map,
     opponent: fixture.opponent,
+    speed: NORMAL_SPEED,
     startedAt: state.beat,
     endsAt: state.beat,
     us: squadSheet(state, lineup, plan),

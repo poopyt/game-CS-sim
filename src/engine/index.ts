@@ -45,6 +45,7 @@ export { readSave, SaveError, SAVE_VERSION, writeSave } from './save.ts';
 export { improvement, kept } from './scouting.ts';
 export { matchInput, rematchBeats, rivalIn, UPSET } from './season.ts';
 export * from './selectors.ts';
+export { breakBeats, roundBeats, stretchAt } from './speed.ts';
 export {
   bestFive,
   bestPlan,
@@ -58,3 +59,4 @@ export {
   type Lineup,
 } from './staff.ts';
 export type { CareerStats, GameState, Listing, LiveMatch, Player, TableRow } from './state.ts';
+export { effects, isOpen, newcomer, notYet, swapNames, type Effect } from './tutorial.ts';

@@ -83,7 +83,7 @@ One page at a time under a match bar and a header, with the tabs at the bottom. 
 - **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account can read. Bursts become one write, failures are retried, and the header says "Not saving" when two in a row are missed.
 - **For everybody else:** the browser's local storage. That includes friends the page is shared with, because its database turns their saves down. `findSave()` finds out with a small write next to the career. If their account may save later on, the career moves in with it.
 
-How long a browser holds on to a career differs, and `keeps()` in `ui/storage.ts` knows: Apple's can delete one that nobody has opened for a week, unless the game sits on the Home Screen or in the Dock. The welcome screen and the Club page say so where it matters. The website shares its storage with every other site on `poopyt.github.io`, so use only keys that start with `eco-round/`, and never clear the rest.
+How long a browser holds on to a career differs, and `keeps()` in `ui/storage.ts` knows: Apple's can delete one that nobody has opened for a week, unless the game sits on the Home Screen or in the Dock. The welcome screen and the Settings page say so where it matters. The website shares its storage with every other site on `poopyt.github.io`, so use only keys that start with `eco-round/`, and never clear the rest.
 
 Two open copies of one career would undo each other's work, so whoever opened it last is the one playing, and the older copy stands down. On claude.ai a device also looks before it writes, so a phone that slept cannot overwrite what the laptop did since.
 
@@ -95,7 +95,7 @@ A save that cannot be read is never replaced. The game stops and says so.
 | --- | --- |
 | `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version |
 | `tests/pacing` | The shape of a month, one simulated player per file so they run side by side |
-| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there |
+| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there; the Settings page, pressed like a player would (`paper.ts` is just enough of a page for that) |
 | `tests/content.test.ts` | Content tables, invented names, number formats, no clocks or loose dice |
 
 ## The build

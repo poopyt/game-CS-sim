@@ -31,7 +31,8 @@ These are design rules. A feature that breaks one gets changed.
 | Goals | 23 missions, a checkpoint for every division, a daily login. |
 | New eras | Start over for pages in the playbook. Thirteen pages that let you see more, do more and plan ahead, and a little more income. |
 | Time away | Played out exactly as if the game had been open, except for the money, with a report when you return. |
-| Saving | In the browser. On the private claude.ai page, with the owner's account. Copy and paste moves a career between them, and the welcome screen takes one in. |
+| Settings | Slower rounds to read along, for the same money per minute. The team's name, a copy of the save, and starting over. |
+| Saving | In the browser. On the private claude.ai page, with the owner's account. Copy and paste on the Settings page moves a career between them, and the welcome screen takes one in. |
 | Website | https://poopyt.github.io/game-CS-sim/, updated by every change to `main`. It can go on a phone's Home Screen, with its own icon and no browser bar. |
 
 ## Why a new era makes the game easier to play, not just faster

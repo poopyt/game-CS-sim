@@ -4,6 +4,7 @@ import { fileReport, finishScouts, keepBestFind } from './scouting.ts';
 import { finishMatch, startMatch } from './season.ts';
 import { knows, sponsorRate } from './selectors.ts';
 import type { GameState } from './state.ts';
+import { prepareStep } from './tutorial.ts';
 
 /**
  * Move the game forward by a whole number of beats (seconds).
@@ -42,6 +43,7 @@ export function advance(state: GameState, beats: number, emit: Emit = () => {}, 
     if (state.beat >= scouting.nextReportAt) {
       if (away && knows(state, 'night')) keepBestFind(state);
       fileReport(state, emit);
+      prepareStep(state);
     }
   }
 }

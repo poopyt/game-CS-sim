@@ -96,11 +96,11 @@ export function makeTeamName(seed: Rng, polish: number, nth: number): string {
   return kind.first[nth % kind.first.length] + ' ' + kind.second[nth % kind.second.length];
 }
 
-/** "Parking Lot Pigeons" -> "PLP", "Velvet Order" -> "VORD". */
+/** "Parking Lot Pigeons" -> "PLP", "Velvet Order" -> "VORD". Players type names of their own, so there may be nothing left to use. */
 export function makeTag(name: string): string {
   const words = name.split(/[\s-]+/).filter(Boolean);
   const initials = words.map((w) => w[0]).join('');
   const last = words.at(-1) ?? '';
   const tag = words.length >= 3 ? initials : (words[0]?.[0] ?? '') + last.slice(0, 3);
-  return tag.toUpperCase();
+  return tag.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'ECO';
 }
