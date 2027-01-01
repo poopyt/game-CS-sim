@@ -73,6 +73,7 @@ One page at a time under a match bar and a header, with the tabs at the bottom. 
 - `live.tsx` and `plans.tsx` are the match and the game plans, used by several pages.
 - `client.ts` owns real time, saving, and the news. It also remembers whatever takes some thinking, until a command or an event changes something.
 - Portraits are drawn from a hash of the player's name, so nothing about them is saved.
+- Every drawing has a width in `style.css`. Safari makes one without as wide as the whole page, and Chrome does not show it.
 - In `style.css`, yellow is for what is ours and what can be pressed. Colours other than that belong to rarity. Striped tape only goes around building sites.
 
 ## Saving

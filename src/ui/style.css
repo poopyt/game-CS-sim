@@ -1116,6 +1116,8 @@ nav .badge {
 /* One tone for the shapes, one for the skin, one in between. */
 .portrait {
   display: block;
+  /* Without a width of its own, Safari draws it as wide as the whole page. */
+  width: 100%;
   background: var(--rarity, var(--grey));
 }
 .portrait .ink {
@@ -1763,7 +1765,7 @@ section > .listings {
 }
 .lineup {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--yellow);
   --rarity: var(--yellow);
 }
