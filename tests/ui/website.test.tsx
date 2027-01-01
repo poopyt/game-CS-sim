@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import renderToString from 'preact-render-to-string';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { writeSave } from '../../src/engine/index.ts';
@@ -104,6 +104,18 @@ describe('the website', () => {
     const manifest = JSON.parse(readFileSync(file('public/manifest.webmanifest'), 'utf8'));
     for (const icon of manifest.icons) expect(pngSize(icon.src).join('x')).toBe(icon.sizes);
     expect(pngSize('icon-180.png')).toEqual([180, 180]);
+  });
+
+  // Chrome fits them in anyway, so nobody who tries the game there would notice.
+  it('gives every drawing a width, because Safari makes one without as wide as the page', () => {
+    const styles = readFileSync(file('src/ui/style.css'), 'utf8');
+    const sources = readdirSync(file('src/ui'), { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.tsx'));
+    const drawings = sources.flatMap((name) => [...readFileSync(file('src/ui/' + name), 'utf8').matchAll(/<svg[^>]*>/g)].map(([tag]) => tag));
+    expect(drawings.length).toBeGreaterThan(3);
+    for (const tag of drawings) {
+      const [, name] = tag.match(/class=[^>]*?["'](\w+)/)!;
+      expect(styles.match(new RegExp(`^\\.${name} \\{[^}]*`, 'm'))?.[0], tag).toMatch(/\bwidth:/);
+    }
   });
 
   function pngSize(name: string): [number, number] {
