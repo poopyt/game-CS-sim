@@ -140,7 +140,11 @@ World League I, by how fast somebody watches whenever the game is open (medians 
 | Devoted, two hours a day | day 20 | day 20 | day 22 |
 | Left open for eight hours a day | day 21 | day 22 | day 21 |
 
-Slow speeds never help, and cost two days at most. They are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 30 at 1× and 50 at 0.5×.
+No speed is a shortcut. A day more or less is luck; only the devoted lose about two days at 0.5×. Slow speeds are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 30 at 1× and 50 at 0.5×.
+
+## The tutorial
+
+It has three things to buy: an upgrade, a player and better scouts. Whatever cash is missing for them is a gift, about $530 for somebody who reads along and never more than $1,300. That does not move the climb. The first four divisions come after 4, 10, 29 and 32 minutes, and without the tutorial after 4, 8, 31 and 39 (medians of 200 careers).
 
 ## What each number does
 

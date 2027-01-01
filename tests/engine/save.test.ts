@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/balance/config.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
-import { NORMAL_SPEED } from '../../src/content/speeds.ts';
+import { NORMAL_SPEED, type Speed } from '../../src/content/speeds.ts';
 import {
   advance,
   matchPrize,
@@ -60,6 +60,18 @@ describe('saves', () => {
     expect(loaded.league.played).toBe(state.league.played);
     advance(loaded, 1);
     expect(loaded.match).not.toBeNull();
+  });
+
+  it('play at the normal speed if this version does not know theirs', () => {
+    const state = newGame(9);
+    run(state, { type: 'speed', speed: 0.5 });
+    advance(state, 50);
+    for (const unknown of [-1, 0, 4, null]) {
+      const { state: loaded } = readSave(writeSave({ ...state, speed: unknown as Speed }, 0));
+      expect(loaded).toEqual({ ...state, speed: NORMAL_SPEED });
+      advance(loaded, HOUR);
+      expect(loaded.league.played + loaded.league.season).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -8,6 +8,8 @@ It is an original game in the style of the idle shooter managers on the app stor
 
 **https://poopyt.github.io/game-CS-sim/** on a phone or a computer, free and without an account.
 
+A new career starts with a short tutorial, which can be skipped.
+
 On an iPhone, iPad or Mac, put it on the Home Screen or in the Dock before you start. Safari can delete what a website saved once you have not opened it for a week.
 
 **From the code,** with Node 22.18 or newer:

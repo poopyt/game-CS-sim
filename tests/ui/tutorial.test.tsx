@@ -220,6 +220,11 @@ describe('the tutorial on screen', () => {
     const before = reaction();
     await game.press(game.asked().find((m) => nameOf(m).startsWith('Drill Reaction'))!);
     expect(reaction()).toBe(before + 1);
+    // And the Squad page, once it is open, says the same.
+    game.client.send({ type: 'tutorial', go: 'skip' });
+    await game.go('squad');
+    const onSquad = game.only((m) => m.localName === 'div' && /^REA\d+$/.test(m.text));
+    expect(onSquad.map((m) => m.text)).toEqual(['REA' + (before + 1)]);
   });
 
   it('says who chips in, and how much', async () => {

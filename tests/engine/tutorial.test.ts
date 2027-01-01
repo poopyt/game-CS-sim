@@ -6,7 +6,7 @@ import { PLAN_IDS } from '../../src/content/plans.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
 import { SCOUT_LEVELS } from '../../src/content/scouts.ts';
 import { SPEEDS } from '../../src/content/speeds.ts';
-import { STAT_IDS } from '../../src/content/stats.ts';
+import { STAT_IDS, wholeStat } from '../../src/content/stats.ts';
 import { STYLE_IDS } from '../../src/content/styles.ts';
 import { STEP_IDS, STEPS, type StepDef, type StepId } from '../../src/content/tutorial.ts';
 import {
@@ -352,7 +352,7 @@ describe('before and after', () => {
       stats: teamStats(squadSheet(state)),
     };
   };
-  const stat = (stats: ReturnType<typeof teamStats>, id: (typeof STAT_IDS)[number]) => Math.round(stats[id] + 1e-9);
+  const stat = (stats: ReturnType<typeof teamStats>, id: (typeof STAT_IDS)[number]) => wholeStat(stats[id]);
 
   it('are the numbers on the rest of the screen, before the deed and after it', () => {
     for (let seed = 1; seed <= 150; seed++) {

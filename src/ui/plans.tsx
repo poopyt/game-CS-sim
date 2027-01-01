@@ -1,5 +1,5 @@
 import { PLAN_IDS, PLANS, type Check } from '../content/plans.ts';
-import { STAT_IDS, STATS } from '../content/stats.ts';
+import { STAT_IDS, STATS, wholeStat } from '../content/stats.ts';
 import { STYLE_IDS, STYLES, type StyleDef, type StyleId } from '../content/styles.ts';
 import {
   chanceWith,
@@ -158,12 +158,12 @@ function FilmRoom({ client, fixture }: { client: Client; fixture: Fixture }) {
       </thead>
       <tbody>
         {STAT_IDS.map((stat) => {
-          const lead = Math.round(us[stat]) - Math.round(them[stat]);
+          const lead = wholeStat(us[stat]) - wholeStat(them[stat]);
           return (
             <tr key={stat}>
               <td>{STATS[stat].name}</td>
-              <td class={classes(lead > 0 && 'ahead')}>{Math.round(us[stat])}</td>
-              <td>{Math.round(them[stat])}</td>
+              <td class={classes(lead > 0 && 'ahead')}>{wholeStat(us[stat])}</td>
+              <td>{wholeStat(them[stat])}</td>
               <td aria-hidden="true">
                 <i style={{ width: (us[stat] / most) * 100 + '%' }} />
                 <i style={{ width: (them[stat] / most) * 100 + '%' }} />

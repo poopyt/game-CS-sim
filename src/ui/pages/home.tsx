@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { FACILITIES, FACILITY_IDS, type BoostId, type FacilityDef, type FacilityId } from '../../content/facilities.ts';
 import { rankName } from '../../content/leagues.ts';
-import { STAT_IDS, STATS } from '../../content/stats.ts';
+import { STAT_IDS, STATS, wholeStat } from '../../content/stats.ts';
 import {
   cheapestDrill,
   drillPrice,
@@ -121,8 +121,7 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
   return (
     <ul class="upgrades">
       {STAT_IDS.map((stat) => {
-        // The nudge is for sums that should end in .5 and come out a hair below it: one drill always reads as one point.
-        const now = Math.round(stats[stat] + 1e-9);
+        const now = wholeStat(stats[stat]);
         const buy = planPurchase((owned) => drillPrice(state, owned), state.drills[stat], amount, state.cash);
         return (
           <UpgradeCard

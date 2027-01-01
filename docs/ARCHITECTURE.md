@@ -35,6 +35,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 | `speed.ts` | How long rounds and breaks take, and moving a match that is on to another speed |
 | `scouting.ts`, `players.ts` | Reports, scouting levels, and rolling a player |
 | `goals.ts` | Missions, checkpoints, daily login |
+| `tutorial.ts` | What each step allows, what it needs to be possible, and what its deed has changed |
 | `selectors.ts` | Everything the screen asks about the state |
 | `commands.ts` | Everything a player can do, new eras included |
 | `save.ts`, `migrate.ts` | Reading and writing careers, old ones too |
@@ -58,6 +59,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 | A league or map | One row in its file in `content`. A league also needs a gatekeeper in front of it. |
 | A rarity | One row in `content/rarities.ts`, a column in `content/scouts.ts`, and a colour in `ui/style.css`. |
 | Something the player can do | A case in `Command` and `run()` in `engine/commands.ts`, and a button that sends it. |
+| A step of the tutorial | One row in `content/tutorial.ts`: its text, what it opens and what it waits for. If it waits for something new or shows numbers, a case in `engine/tutorial.ts`. The part of the page it is about gets `part()` or `turn()` from `ui/guide.tsx`. |
 | A system that runs on its own clock | A file in `engine`, its state in `state.ts`, and its next due time in `advance()`. |
 | A new kind of news | `GameEvent` in `engine/events.ts`, and its wording in `ui/client.ts`. Events are for feeds; the engine never reads them back. |
 | A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. A test compares the two. |
@@ -69,9 +71,10 @@ After anything that touches strength, income, prices or time, run `npm run balan
 
 One page at a time under a match bar and a header, with the tabs at the bottom. From 1,000 pixels wide, the match moves to a column of its own.
 
-- `app.tsx` is the frame, `cover.tsx` the screens that replace it: welcome, back from away, playing elsewhere, a save that will not open.
+- `app.tsx` is the frame, `cover.tsx` the screens that replace it: welcome, the end of the tutorial, back from away, playing elsewhere, a save that will not open.
 - `pages/` has one file per tab. Each also says when its tab gets a dot.
 - `live.tsx` and `plans.tsx` are the match and the game plans, used by several pages.
+- `guide.tsx` is the tutorial on screen: the card that says what to do next, and what the pages ask to find out whether a part is lit, dark or not there yet. In a career without a tutorial it leaves no trace.
 - `client.ts` owns real time, saving, and the news. It also remembers whatever takes some thinking, until a command or an event changes something.
 - Portraits are drawn from a hash of the player's name, so nothing about them is saved.
 - Every drawing has a width in `style.css`. Safari makes one without as wide as the whole page, and Chrome does not show it.
@@ -94,9 +97,9 @@ A save that cannot be read is never replaced. The game stops and says so.
 
 | Folder | Protects |
 | --- | --- |
-| `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version |
+| `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version, the same money at every speed, and tutorials that nobody can get stuck in |
 | `tests/pacing` | The shape of a month, one simulated player per file so they run side by side |
-| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there; the Settings page, pressed like a player would (`paper.ts` is just enough of a page for that) |
+| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there; the Settings page and the whole tutorial, pressed like a player would (`paper.ts` is just enough of a page for that) |
 | `tests/content.test.ts` | Content tables, invented names, number formats, no clocks or loose dice |
 
 ## The build

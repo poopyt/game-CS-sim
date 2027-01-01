@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RARITIES } from '../content/rarities.ts';
-import { STAT_IDS, STATS, type Stats, type StatId } from '../content/stats.ts';
+import { STAT_IDS, STATS, wholeStat, type Stats, type StatId } from '../content/stats.ts';
 import { buySteps, type Purchase } from '../engine/index.ts';
 import { compact, money } from '../narration/format.ts';
 import type { Client } from './client.ts';
@@ -200,7 +200,7 @@ export function StatRow(props: { stats: Stats; keys?: (stat: StatId) => boolean;
           <dt>
             <abbr title={STATS[stat].name}>{STATS[stat].short}</abbr>
           </dt>
-          <dd>{Math.round(props.stats[stat])}</dd>
+          <dd>{wholeStat(props.stats[stat])}</dd>
           {props.bars && <Bar share={props.stats[stat] / props.bars} />}
         </div>
       ))}

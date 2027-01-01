@@ -2,7 +2,7 @@
 
 ## The game
 
-You run a five-player squad for a made-up shooter called Breachline. They play a league match about every 70 seconds, around the clock, whether you are watching or not. Winning takes the right five in the right positions, and a game plan for every kind of opponent. You scout players from Common to Legendary, climb 30 divisions from Back-Room LAN III to World League I, and start a new era each time a new version of Breachline ships.
+You run a five-player squad for a made-up shooter called Breachline. They play a league match about every 70 seconds, around the clock, whether you are watching or not. (Slower if you like: Settings has three speeds.) Winning takes the right five in the right positions, and a game plan for every kind of opponent. You scout players from Common to Legendary, climb 30 divisions from Back-Room LAN III to World League I, and start a new era each time a new version of Breachline ships.
 
 It is the same kind of game as the shooter managers on the app stores, with its own names, teams, maps, portraits and numbers. The layout takes its cues from screenshots of the one that inspired it: the match on top, five positions in a pentagon, the bench as cards below, a report full of scouted players.
 
@@ -31,6 +31,7 @@ These are design rules. A feature that breaks one gets changed.
 | Goals | 23 missions, a checkpoint for every division, a daily login. |
 | New eras | Start over for pages in the playbook. Thirteen pages that let you see more, do more and plan ahead, and a little more income. |
 | Time away | Played out exactly as if the game had been open, except for the money, with a report when you return. |
+| Tutorial | A new career opens up in ten short steps: watch, drill, upgrade the club, read a report, sign somebody, swap them in, better scouts. After each deed the game shows what it changed. Everything else stays locked until the end, and it can be skipped at any time. |
 | Settings | Slower rounds to read along, for the same money per minute. The team's name, a copy of the save, and starting over. |
 | Saving | In the browser. On the private claude.ai page, with the owner's account. Copy and paste on the Settings page moves a career between them, and the welcome screen takes one in. |
 | Website | https://poopyt.github.io/game-CS-sim/, updated by every change to `main`. It can go on a phone's Home Screen, with its own icon and no browser bar. |

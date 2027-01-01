@@ -1,6 +1,6 @@
 import { FACILITIES } from '../content/facilities.ts';
 import { ROLES } from '../content/roles.ts';
-import { eachStat, STAT_IDS, type StatId } from '../content/stats.ts';
+import { eachStat, STAT_IDS, wholeStat, type StatId } from '../content/stats.ts';
 import { STEP_IDS, STEPS, type Feature, type StepDef, type StepId } from '../content/tutorial.ts';
 import type { Command } from './commands.ts';
 import { nextFixture } from './league.ts';
@@ -162,8 +162,7 @@ export function effects(state: GameState): Effect[] {
     case 'drilled': {
       const stat = STAT_IDS.find((id) => state.drills[id] > 0);
       if (!stat) return [];
-      // The nudge is for sums that should end in .5 and come out a hair below it.
-      const after = Math.round(teamStats(squadSheet(state))[stat] + 1e-9);
+      const after = wholeStat(teamStats(squadSheet(state))[stat]);
       return [{ what: 'stat', stat, before: after - 1, after }, ...team(power - 1)];
     }
     case 'built': {
