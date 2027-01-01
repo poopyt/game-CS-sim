@@ -137,6 +137,8 @@ main,
 aside {
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
 }
 
 main {
