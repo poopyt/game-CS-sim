@@ -16,6 +16,23 @@ export interface SaveSlot {
   save(text: string): void;
 }
 
+/**
+ * How long this browser holds on to a career:
+ * - `frame`: the game runs inside another site, such as claude.ai. Some phones
+ *   forget what it stored as soon as the browser closes.
+ * - `iphone` (or iPad) and `mac`: Apple's browsers can delete what a site stored
+ *   when nobody has opened it for a week. On the Home Screen or in the Dock a
+ *   site is an app of its own, with its own storage, and that is left alone.
+ * - `long`: everywhere else.
+ */
+export function keeps(): 'frame' | 'iphone' | 'mac' | 'long' {
+  if (globalThis.top !== globalThis.self) return 'frame';
+  // Only iPhones and iPads know `standalone`. It is true on the Home Screen.
+  const { standalone, vendor } = globalThis.navigator as { standalone?: boolean; vendor?: string };
+  if (standalone !== undefined) return standalone ? 'long' : 'iphone';
+  return vendor?.startsWith('Apple') && !matchMedia('(display-mode: standalone)').matches ? 'mac' : 'long';
+}
+
 const SAVE = 'eco-round/save';
 /** A tab that opens the game leaves a new mark here, which every other tab hears about. */
 const TAB = 'eco-round/tab';

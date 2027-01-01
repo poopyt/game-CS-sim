@@ -67,6 +67,10 @@ body,
 html {
   scrollbar-color: #5c5a50 transparent;
 }
+/* A phone held sideways has its camera on one side. */
+#app {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
 body {
   background: var(--ground);
   color: var(--text);
