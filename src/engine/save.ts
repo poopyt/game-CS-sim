@@ -39,7 +39,7 @@ export function readSave(text: string): { state: GameState; savedAt: number } {
     throw new SaveError('This is not an Eco Round save.');
   }
   if (file.version > SAVE_VERSION) {
-    throw new SaveError('This save comes from a newer version of the game.');
+    throw new SaveError('This save comes from a newer version of the game. Reload the page to get that version.');
   }
 
   let state = file.state;

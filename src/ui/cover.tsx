@@ -9,6 +9,7 @@ import { Rarity } from './bits.tsx';
 import type { Client } from './client.ts';
 import { tagFor } from './pages/club.tsx';
 import { Portrait } from './portrait.tsx';
+import { keeps } from './storage.ts';
 
 /** Screens that take over the whole page: before, between and instead of the game. */
 function Cover({ title, children }: { title: string; children: ComponentChildren }) {
@@ -22,8 +23,23 @@ function Cover({ title, children }: { title: string; children: ComponentChildren
   );
 }
 
+/** Said before a career begins, because it does not move along by itself. */
+const MOVE_FIRST = {
+  iphone: {
+    what: 'Put the game on your Home Screen first.',
+    how: 'Tap Share, which newer iPhones keep behind the three dots, then Add to Home Screen. Start from there. iPhones and iPads can delete the saves of websites you have not opened for a week.',
+  },
+  mac: {
+    what: 'Put the game in your Dock first.',
+    how: 'Choose File, then Add to Dock. Start from there. Safari can delete the saves of websites you have not opened for a week.',
+  },
+  frame: null,
+  long: null,
+};
+
 export function Welcome({ client }: { client: Client }) {
   const [name, setName] = useState('');
+  const move = client.local ? MOVE_FIRST[keeps()] : null;
   return (
     <Cover title="Eco Round">
       <div class="lineup" aria-hidden="true">
@@ -36,6 +52,11 @@ export function Welcome({ client }: { client: Client }) {
         beat each kind of opponent, send out scouts and spend the prize money.
       </p>
       <p>Ten leagues are above you. Nothing here is for sale.</p>
+      {move && (
+        <p class="facts">
+          <b>{move.what}</b> {move.how}
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -48,8 +69,46 @@ export function Welcome({ client }: { client: Client }) {
           Play the first match
         </button>
       </form>
-      {client.local && <p class="facts">Your career is kept in this browser, so come back on the same device.</p>}
+      {client.local && !move && <p class="facts">Your career is kept on this device only, so come back here to play on.</p>}
+      <Bring client={client} />
     </Cover>
+  );
+}
+
+/** For a career from another device, or from the other place the game lives. */
+function Bring({ client }: { client: Client }) {
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
+  return (
+    <details class="more">
+      <summary>I already have a career</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            client.import(text);
+          } catch (error) {
+            setProblem(error instanceof Error ? error.message : 'That did not work.');
+          }
+        }}
+      >
+        <label for="bring-save">Where you played before, open the Club page and press "Copy save". Then paste it here.</label>
+        <textarea
+          id="bring-save"
+          rows={3}
+          spellcheck={false}
+          value={text}
+          onInput={(e) => {
+            setText(e.currentTarget.value);
+            setProblem('');
+          }}
+        />
+        {problem && <p role="status">{problem}</p>}
+        <button type="submit" class="ghost wide" disabled={!text.trim()}>
+          Play on from here
+        </button>
+      </form>
+    </details>
   );
 }
 

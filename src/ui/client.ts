@@ -274,6 +274,7 @@ export class Client {
     this.at = Math.min(savedAt, Date.now());
     this.reset(false);
     this.save(Date.now());
+    this.announce();
   }
 
   startOver(): void {

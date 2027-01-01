@@ -6,9 +6,11 @@ It is an original game in the style of the idle shooter managers on the app stor
 
 ## Play
 
-**On claude.ai:** https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (private until its owner shares it; their career follows their account from phone to laptop, and a friend's stays in the friend's browser)
+**https://poopyt.github.io/game-CS-sim/** on a phone or a computer, free and without an account.
 
-**On a computer,** with Node 22.18 or newer:
+On an iPhone, iPad or Mac, put it on the Home Screen or in the Dock before you start. Safari can delete what a website saved once you have not opened it for a week.
+
+**From the code,** with Node 22.18 or newer:
 
 ```
 npm install
@@ -19,7 +21,7 @@ Open the address it prints. The "Network" one works on a phone on the same Wi-Fi
 
 **From one file:** `npm run build` packs the whole game into `dist/index.html`, which opens straight from disk.
 
-Each of these keeps its own career. To move one, use **Copy save** on the Club page and paste it into the other.
+A career stays in the browser it was played in. To move it, use **Copy save** on the Club page and paste it into the other one.
 
 ## Work on it
 

@@ -20,6 +20,7 @@ import { classes, Section, type PageProps } from '../bits.tsx';
 import { PlayerCard } from '../cards.tsx';
 import type { Client } from '../client.ts';
 import { Icon } from '../icons.tsx';
+import { keeps } from '../storage.ts';
 
 export function ClubPage({ client }: PageProps) {
   const { state } = client;
@@ -247,6 +248,15 @@ export function tagFor(name: string): string {
   return makeTag(name).replace(/[^A-Z0-9]/g, '') || 'ECO';
 }
 
+/** What to know about a career that lives in this browser alone. */
+const KEPT = {
+  frame: 'The game saves by itself, in this browser only. Some phones clear that when the browser closes, so copy the save now and then.',
+  iphone:
+    'The game saves by itself, in this browser only. iPhones and iPads can delete that when you have not opened the game for a week. To be safe, copy the save, put the game on your Home Screen (Share, then Add to Home Screen) and paste the save there.',
+  mac: 'The game saves by itself, in this browser only. Safari can delete that when you have not opened the game for a week. To be safe, copy the save, put the game in your Dock (File, then Add to Dock) and paste the save there.',
+  long: 'The game saves by itself, on this device only. Copy the save to keep a backup or to move it somewhere else.',
+};
+
 function Saves({ client }: { client: Client }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
@@ -274,11 +284,7 @@ function Saves({ client }: { client: Client }) {
 
   return (
     <Section title="Your save">
-      <p class="facts">
-        {client.local
-          ? 'The game saves by itself, in this browser only. Some phones clear that when the browser closes, so copy the save now and then.'
-          : 'The game saves by itself. Copy the save to keep a backup or to move it somewhere else.'}
-      </p>
+      <p class="facts">{client.local ? KEPT[keeps()] : 'The game saves by itself. Copy the save to keep a backup or to move it somewhere else.'}</p>
       <div class="actions">
         <button type="button" class="ghost" onClick={copy}>
           Copy save

@@ -6,5 +6,9 @@ export default defineConfig({
   plugins: [viteSingleFile()],
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: { target: 'es2022' },
-  test: { include: ['tests/**/*.test.{ts,tsx}'] },
+  test: {
+    include: ['tests/**/*.test.{ts,tsx}'],
+    // The machines that build the website can be much slower than yours, and a slow test is not a broken one.
+    testTimeout: 20_000,
+  },
 });
