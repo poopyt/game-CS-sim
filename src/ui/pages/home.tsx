@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { FACILITIES, FACILITY_IDS, type BoostId, type FacilityDef, type FacilityId } from '../../content/facilities.ts';
 import { rankName } from '../../content/leagues.ts';
-import { STAT_IDS, STATS } from '../../content/stats.ts';
+import { STAT_IDS, STATS, wholeStat } from '../../content/stats.ts';
 import {
   cheapestDrill,
   drillPrice,
@@ -12,6 +12,7 @@ import {
   facilityPrice,
   facilityUnlocked,
   groupSize,
+  isOpen,
   nextFixture,
   powerToEnter,
   squadPower,
@@ -21,35 +22,44 @@ import {
   type GameState,
 } from '../../engine/index.ts';
 import { bonus, place } from '../../narration/format.ts';
-import { AmountPicker, Change, planPurchase, PriceButton, Section, UpgradeCard, type Amount, type PageProps } from '../bits.tsx';
+import { AmountPicker, Change, classes, planPurchase, PriceButton, Section, UpgradeCard, type Amount, type PageProps } from '../bits.tsx';
 import type { Client } from '../client.ts';
+import { bought, Part, part, turn } from '../guide.tsx';
 import { Icon } from '../icons.tsx';
 import { LivePanel } from '../live.tsx';
 import { NextMatch } from '../plans.tsx';
 import { GoalStrip } from './goals.tsx';
 
 export function HomePage({ client, now }: PageProps) {
+  const { state } = client;
   const [amount, setAmount] = useState<Amount>(1);
+  const everything = isOpen(state, 'everything');
   return (
     <>
-      {client.headline && <HeadlineCard client={client} />}
-      <LeagueStrip client={client} />
+      {everything && client.headline && <HeadlineCard client={client} />}
+      {everything && <LeagueStrip client={client} />}
       {/* On a wide screen these two are always in view on the side. */}
       <div class="narrow-only">
-        <LivePanel client={client} now={now} />
-        <NextMatch client={client} fixture={nextFixture(client.state)} />
+        <Part state={state} spot="live" lit>
+          <LivePanel client={client} now={now} />
+        </Part>
+        {everything && <NextMatch client={client} fixture={nextFixture(state)} />}
       </div>
-      <GoalStrip client={client} now={now} />
-      <Section title="Drills" aside={<AmountPicker amount={amount} pick={setAmount} />}>
-        <Drills client={client} amount={amount} />
-      </Section>
-      <Section title="Club upgrades">
-        <ul class="upgrades">
-          {FACILITY_IDS.map((id) => (
-            <Facility key={id} client={client} id={id} amount={amount} />
-          ))}
-        </ul>
-      </Section>
+      {everything && <GoalStrip client={client} now={now} />}
+      {isOpen(state, 'drills') && (
+        <Section {...part(state, 'drills')} title="Drills" aside={everything && <AmountPicker amount={amount} pick={setAmount} />}>
+          <Drills client={client} amount={amount} />
+        </Section>
+      )}
+      {isOpen(state, 'upgrades') && (
+        <Section {...part(state, 'upgrades')} title="Club upgrades">
+          <ul class="upgrades">
+            {FACILITY_IDS.map((id) => (
+              <Facility key={id} client={client} id={id} amount={amount} />
+            ))}
+          </ul>
+        </Section>
+      )}
     </>
   );
 }
@@ -111,11 +121,12 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
   return (
     <ul class="upgrades">
       {STAT_IDS.map((stat) => {
-        const now = Math.round(stats[stat]);
+        const now = wholeStat(stats[stat]);
         const buy = planPurchase((owned) => drillPrice(state, owned), state.drills[stat], amount, state.cash);
         return (
           <UpgradeCard
             key={stat}
+            class={bought(state, 'drills', state.drills[stat])}
             icon={stat}
             name={STATS[stat].name}
             from={String(now)}
@@ -123,6 +134,7 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
             note={STATS[stat].does}
             button={
               <PriceButton
+                {...turn(state, { type: 'drill', stat, levels: buy.levels })}
                 label={'Drill ' + STATS[stat].name + ' to ' + (now + buy.levels)}
                 price={buy.cost}
                 have={state.cash}
@@ -132,21 +144,23 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
           />
         );
       })}
-      <UpgradeCard
-        icon="all"
-        name="All round"
-        from={String(power)}
-        to={String(power + Math.max(1, even.levels))}
-        note="Puts all your cash into Team Power, cheapest drill first."
-        button={
-          <PriceButton
-            label="Spend all cash on drills"
-            price={even.levels ? even.cost : drillPrice(state, state.drills[cheapestDrill(state.drills)])}
-            have={state.cash}
-            press={() => client.send({ type: 'drillEvenly' })}
-          />
-        }
-      />
+      {isOpen(state, 'everything') && (
+        <UpgradeCard
+          icon="all"
+          name="All round"
+          from={String(power)}
+          to={String(power + Math.max(1, even.levels))}
+          note="Puts all your cash into Team Power, cheapest drill first."
+          button={
+            <PriceButton
+              label="Spend all cash on drills"
+              price={even.levels ? even.cost : drillPrice(state, state.drills[cheapestDrill(state.drills)])}
+              have={state.cash}
+              press={() => client.send({ type: 'drillEvenly' })}
+            />
+          }
+        />
+      )}
     </ul>
   );
 }
@@ -166,7 +180,7 @@ function Facility({ client, id, amount }: { client: Client; id: FacilityId; amou
   const effect = (at: number) => bonus(facilityBonus(def, at));
   if (!facilityUnlocked(state, id)) {
     return (
-      <li class="upgrade locked">
+      <li class={classes('upgrade locked', bought(state, 'upgrades', level))}>
         <Icon id="lock" />
         <h3>{def.name}</h3>
         <p class="note">Opens in {rankName(def.unlockRank)}.</p>
@@ -188,6 +202,7 @@ function Facility({ client, id, amount }: { client: Client; id: FacilityId; amou
   const buy = planPurchase((owned) => facilityPrice(id, owned), level, amount, state.cash, max);
   return (
     <UpgradeCard
+      class={bought(state, 'upgrades', level)}
       icon={id}
       name={def.name}
       from={effect(level)}
@@ -195,6 +210,7 @@ function Facility({ client, id, amount }: { client: Client; id: FacilityId; amou
       note={BOOSTS[def.boost] + '. ' + def.blurb}
       button={
         <PriceButton
+          {...turn(state, { type: 'build', facility: id, levels: buy.levels })}
           label={'Upgrade ' + def.name + ' to level ' + (level + buy.levels)}
           price={buy.cost}
           have={state.cash}

@@ -2,7 +2,20 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/balance/config.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
-import { advance, newGame, rankPower, readSave, run, SaveError, SAVE_VERSION, squadPower, writeSave } from '../../src/engine/index.ts';
+import { NORMAL_SPEED, type Speed } from '../../src/content/speeds.ts';
+import {
+  advance,
+  matchPrize,
+  newGame,
+  rankPower,
+  readSave,
+  run,
+  SaveError,
+  SAVE_VERSION,
+  squadPower,
+  writeSave,
+  type GameEvent,
+} from '../../src/engine/index.ts';
 import { clubAt, HOUR } from '../helpers.ts';
 
 describe('saves', () => {
@@ -48,6 +61,18 @@ describe('saves', () => {
     advance(loaded, 1);
     expect(loaded.match).not.toBeNull();
   });
+
+  it('play at the normal speed if this version does not know theirs', () => {
+    const state = newGame(9);
+    run(state, { type: 'speed', speed: 0.5 });
+    advance(state, 50);
+    for (const unknown of [-1, 0, 4, null]) {
+      const { state: loaded } = readSave(writeSave({ ...state, speed: unknown as Speed }, 0));
+      expect(loaded).toEqual({ ...state, speed: NORMAL_SPEED });
+      advance(loaded, HOUR);
+      expect(loaded.league.played + loaded.league.season).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('careers from version 1', () => {
@@ -83,5 +108,29 @@ describe('careers from version 1', () => {
     expect(new Set(ROLE_IDS.map((role) => state.lineup[role])).size).toBe(5);
     expect(JSON.parse(writeSave(state, 0)).version).toBe(SAVE_VERSION);
     expect(JSON.stringify(state)).not.toContain('null,null');
+  });
+});
+
+describe('careers from version 2', () => {
+  it.each(['hour', 'playoff'])('carry on after %s as if nothing had changed', (name) => {
+    const text = readFileSync(new URL(`../fixtures/v2-${name}.json`, import.meta.url), 'utf8');
+    const old = JSON.parse(text).state;
+    const { state } = readSave(text);
+
+    // Nothing is lost, and nobody who is under way gets a tutorial.
+    expect(state).toMatchObject(old);
+    expect(state.tutorial).toBeNull();
+    expect(state.speed).toBe(NORMAL_SPEED);
+
+    // The match or break it stopped in pays what it always did.
+    const before = state.career.earned;
+    const events: GameEvent[] = [];
+    while (!events.some((e) => e.type === 'match')) advance(state, 1, (e) => events.push(e));
+    const match = events.find((e) => e.type === 'match')!;
+    expect(match.prize).toBe(matchPrize(readSave(text).state, match.won));
+    expect(state.career.earned).toBeGreaterThan(before);
+
+    expect(() => advance(state, 6 * HOUR)).not.toThrow();
+    expect(JSON.parse(writeSave(state, 0)).version).toBe(SAVE_VERSION);
   });
 });

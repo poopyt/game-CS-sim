@@ -18,6 +18,9 @@ export const STATS: Record<StatId, StatDef> = {
   nerve: { name: 'Nerve', short: 'NRV', does: 'Stays calm when only one or two are left.' },
 };
 
+/** A stat as everybody sees it: whole. The nudge is for sums that should end in .5 and come out a hair below it. */
+export const wholeStat = (n: number): number => Math.round(n + 1e-9);
+
 /** The same number for every stat, or one worked out per stat. */
 export function eachStat(value: (stat: StatId) => number): Stats {
   return { attack: value('attack'), defense: value('defense'), reaction: value('reaction'), tactics: value('tactics'), nerve: value('nerve') };

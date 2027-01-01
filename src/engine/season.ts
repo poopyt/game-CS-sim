@@ -1,5 +1,6 @@
 import { BALANCE } from '../balance/config.ts';
 import { ROLE_IDS } from '../content/roles.ts';
+import type { Speed } from '../content/speeds.ts';
 import { STAT_IDS } from '../content/stats.ts';
 import { STYLES, type StyleDef } from '../content/styles.ts';
 import type { Emit } from './events.ts';
@@ -21,6 +22,7 @@ import { playMatch, teamStats, type MatchInput } from './match.ts';
 import { planFor } from './odds.ts';
 import { mixSeed, Rng } from './rng.ts';
 import { currentPatch, fansWon, matchPrize, playerById, seasonPrize, squadPower, squadSheet } from './selectors.ts';
+import { breakBeats, normalBeats, roundBeats } from './speed.ts';
 import { formFor, prepare, readyPower, rivalForm, withForm } from './staff.ts';
 import type { GameState, LiveMatch } from './state.ts';
 
@@ -28,7 +30,7 @@ import type { GameState, LiveMatch } from './state.ts';
 export const UPSET = 10;
 
 /** Kick off the next match. Its result is settled here and revealed as it plays. */
-export function startMatch(state: GameState): void {
+export function startMatch(state: GameState, speed: Speed): void {
   const fixture = nextFixture(state);
   if (!fixture) throw new Error('No match to start');
   const { lineup, plan } = prepare(state, fixture);
@@ -39,6 +41,7 @@ export function startMatch(state: GameState): void {
     seed: fixture.seed,
     map: fixture.map,
     opponent: fixture.opponent,
+    speed,
     startedAt: state.beat,
     endsAt: state.beat,
     us: squadSheet(state, lineup, plan),
@@ -49,7 +52,7 @@ export function startMatch(state: GameState): void {
     lines: [],
   };
   const result = playMatch(matchInput(state, match));
-  match.endsAt += result.rounds * BALANCE.time.beatsPerRound;
+  match.endsAt += result.rounds * roundBeats(speed);
   match.score = result.score;
   match.lines = result.lines[0].map(({ kills, deaths, assists, rating }) => ({ kills, deaths, assists, rating }));
   state.match = match;
@@ -97,8 +100,13 @@ export function finishMatch(state: GameState, emit: Emit, pay: number): void {
   });
 
   const upset = won && match.power[1] >= match.power[0] + UPSET;
-  const prize = matchPrize(state, won) * pay;
-  const fans = fansWon(state, won);
+  // Slow matches pay more, but one match later: by now everybody has seen how this
+  // one went, and it would pay to slow down the wins and hurry the losses. What was
+  // slow was also watched, so that part counts in full even if the game is closed now.
+  const prize = matchPrize(state, won) * (state.stretch - 1 + pay);
+  const fans = fansWon(state, won) * state.stretch;
+  state.stretch = (state.beat - state.lastMatchAt) / normalBeats(match.score[0] + match.score[1]);
+  state.lastMatchAt = state.beat;
   state.cash += prize;
   career.earned += prize;
   state.fans += fans;
@@ -116,7 +124,7 @@ export function finishMatch(state: GameState, emit: Emit, pay: number): void {
   emit({ type: 'match', won, score: match.score, upset, playoff: match.opponent === null, prize, fans, star });
 
   state.match = null;
-  state.nextMatchAt = state.beat + BALANCE.time.breakBeats;
+  state.nextMatchAt = state.beat + breakBeats(state.speed);
   if (league.playoff) {
     finishPlayoffGame(state, won, emit);
   } else {
@@ -125,6 +133,7 @@ export function finishMatch(state: GameState, emit: Emit, pay: number): void {
     record(league.table, won ? us : them, won ? them : us, Math.abs(match.score[0] - match.score[1]));
     playOtherMatches(state, league.played, new Rng(mixSeed(match.seed, 3)));
     league.played++;
+    league.stretchSoFar += state.stretch;
     if (league.played >= groupSize(league.rank) - 1) finishSeason(state, emit, pay);
   }
 }
@@ -133,7 +142,8 @@ function finishSeason(state: GameState, emit: Emit, pay: number): void {
   const { league, career } = state;
   const { rank } = league;
   const place = standings(league.table).indexOf(0);
-  const payout = seasonPrize(state, place) * pay;
+  // Like a match, a season is paid by how long the one before it took.
+  const payout = seasonPrize(state, place) * (league.stretch - 1 + pay);
   state.cash += payout;
   career.earned += payout;
   if (place === 0) career.titles++;
@@ -177,6 +187,8 @@ function newSeason(state: GameState, rank: number, emit: Emit): void {
   const from = league.rank;
   league.rank = rank;
   league.season++;
+  league.stretch = league.stretchSoFar / league.played;
+  league.stretchSoFar = 0;
   league.played = 0;
   league.table = emptyTable(rank);
   league.playoff = null;

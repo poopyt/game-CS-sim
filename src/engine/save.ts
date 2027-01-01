@@ -1,3 +1,5 @@
+import { NORMAL_SPEED, SPEEDS } from '../content/speeds.ts';
+import { STEP_IDS } from '../content/tutorial.ts';
 import { SIM_VERSION } from './match.ts';
 import { MIGRATIONS } from './migrate.ts';
 import type { GameState } from './state.ts';
@@ -7,7 +9,7 @@ import type { GameState } from './state.ts';
  * step that upgrades the previous version to migrate.ts, so no career is ever
  * lost to an update.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const MAGIC = 'eco-round';
 
@@ -54,5 +56,9 @@ export function readSave(text: string): { state: GameState; savedAt: number } {
     state.match = null;
     state.nextMatchAt = state.beat;
   }
+  // A step this version does not know: better no lessons than no career.
+  if (state.tutorial !== null && !STEP_IDS.includes(state.tutorial)) state.tutorial = null;
+  // The same goes for a speed. An impossible one would keep the page busy for ever.
+  if (!SPEEDS.includes(state.speed)) state.speed = NORMAL_SPEED;
   return { state, savedAt: file.savedAt };
 }

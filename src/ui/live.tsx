@@ -1,10 +1,10 @@
-import { BALANCE } from '../balance/config.ts';
 import { MAPS } from '../content/maps.ts';
 import { STAT_IDS, STATS } from '../content/stats.ts';
 import {
   nextFixture,
   paperChance,
   REGULATION,
+  roundBeats,
   squadPower,
   tallyChecks,
   type Buy,
@@ -42,7 +42,7 @@ export function onAir(client: Client, now: number): Moment | null {
   const live = client.broadcast();
   const show = live ?? client.finished?.broadcast;
   if (!show) return null;
-  const at = client.matchSeconds(now) / BALANCE.time.beatsPerRound;
+  const at = client.matchSeconds(now) / roundBeats(show.match.speed);
   const done = live ? Math.min(Math.floor(at), show.result.rounds - 1) : show.result.rounds;
   return { show, live: live !== null, done, progress: at - done, score: show.result.log[done - 1]?.score ?? [0, 0] };
 }
@@ -62,7 +62,7 @@ export function MatchBar({ client, now }: PageProps) {
   const moment = onAir(client, now);
   const wait = state.nextMatchAt - state.beat;
   // The result stays up for the first half of the break, then it is on to the next one.
-  const next = !moment?.live && (!moment || wait <= BALANCE.time.breakBeats / 2) ? nextFixture(state) : null;
+  const next = !moment?.live && (!moment || wait <= state.beat - state.lastMatchAt) ? nextFixture(state) : null;
 
   if (next) {
     const ours = squadPower(state);
@@ -83,7 +83,7 @@ export function MatchBar({ client, now }: PageProps) {
   const won = score[0] > score[1];
   return (
     <div class="match-bar">
-      <Team name={show.match.us.name} power={show.match.power[0]} chance={show.chance} />
+      <Team name={state.org.name} power={show.match.power[0]} chance={show.chance} />
       <p class="middle">
         <b>
           {score[0]}
@@ -165,6 +165,7 @@ function Feed(props: { show: Broadcast; round: Round; index: number; progress: n
   const { show, round, index, progress } = props;
   const story = tellRound(told(show), round, index).lines;
   const shown = story.slice(0, Math.floor(progress * (story.length + 1.5)));
+  const first = Math.max(0, shown.length - LINES);
   return (
     <ol class="feed">
       {shown.length < LINES && (
@@ -172,8 +173,8 @@ function Feed(props: { show: Broadcast; round: Round; index: number; progress: n
           {BUYS[round.buys[0]][0]} against {BUYS[round.buys[1]][1]}
         </li>
       )}
-      {shown.slice(-LINES).map((line, i) => (
-        <FeedLine key={index + '-' + (shown.length > LINES ? shown.length - LINES : 0) + '-' + i} line={line} />
+      {shown.slice(first).map((line, i) => (
+        <FeedLine key={index + '-' + (first + i)} line={line} />
       ))}
     </ol>
   );

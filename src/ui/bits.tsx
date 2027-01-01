@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { RARITIES } from '../content/rarities.ts';
-import { STAT_IDS, STATS, type Stats, type StatId } from '../content/stats.ts';
+import { STAT_IDS, STATS, wholeStat, type Stats, type StatId } from '../content/stats.ts';
 import { buySteps, type Purchase } from '../engine/index.ts';
 import { compact, money } from '../narration/format.ts';
 import type { Client } from './client.ts';
@@ -15,14 +16,23 @@ export interface PageProps {
 /** Class names, leaving out whatever does not apply. */
 export const classes = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 
-export function Section(props: { title: string; aside?: ComponentChildren; class?: string; children: ComponentChildren }) {
+export function Section(props: {
+  title: string;
+  aside?: ComponentChildren;
+  class?: string;
+  /** Out of reach during the tutorial, and the part of the page it is then. */
+  inert?: boolean;
+  'data-spot'?: string;
+  children: ComponentChildren;
+}) {
+  const { title, aside, children, ...rest } = props;
   return (
-    <section class={props.class}>
+    <section {...rest}>
       <h2>
-        {props.title}
-        {props.aside && <small>{props.aside}</small>}
+        {title}
+        {aside && <small>{aside}</small>}
       </h2>
-      {props.children}
+      {children}
     </section>
   );
 }
@@ -43,6 +53,8 @@ export function PriceButton(props: {
   clout?: boolean;
   /** Off for another reason than money. */
   blocked?: boolean;
+  /** The one the tutorial waits for. */
+  lit?: boolean;
   press: () => void;
 }) {
   const { price, have, clout, verb } = props;
@@ -52,7 +64,7 @@ export function PriceButton(props: {
   return (
     <button
       type="button"
-      class="price"
+      class={classes('price', props.lit && 'lit')}
       disabled={!enough || props.blocked}
       style={{ '--share': share * 100 + '%' }}
       aria-label={props.label + ', ' + (clout ? price + ' clout' : cost)}
@@ -63,6 +75,41 @@ export function PriceButton(props: {
         {clout && <Coin />}
         {cost}
       </b>
+    </button>
+  );
+}
+
+/** Two taps this close together, in milliseconds, are one decision. */
+export const DOUBLE_TAP = 500;
+
+/** For what cannot be undone: the first press asks, a second one within three seconds does it. */
+export function SureButton(props: { ask: string; press: () => void; class?: string; children: ComponentChildren }) {
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setTimeout(() => setAsked(0), 3000);
+    return () => clearTimeout(timer);
+  }, [asked]);
+  return (
+    <button
+      type="button"
+      class={classes(asked ? 'danger' : 'ghost', props.class)}
+      onClick={() => {
+        if (!asked) setAsked(Date.now());
+        else if (Date.now() - asked > DOUBLE_TAP) props.press();
+      }}
+    >
+      {asked ? props.ask : props.children}
+    </button>
+  );
+}
+
+/** Turns a page. Deaf for a moment after it appears, so that a double tap cannot turn two. */
+export function NextButton(props: { press: () => void; class?: string; children: ComponentChildren }) {
+  const since = useRef(Date.now());
+  return (
+    <button type="button" class={classes('main', props.class)} onClick={() => Date.now() - since.current > DOUBLE_TAP && props.press()}>
+      {props.children}
     </button>
   );
 }
@@ -97,9 +144,10 @@ export function Choice<T extends string | number>(props: {
   options: readonly { id: T; name: ComponentChildren; note?: ComponentChildren }[];
   pick: (id: T) => void;
   class?: string;
+  inert?: boolean;
 }) {
   return (
-    <div class={classes('choice', props.class)} role="group" aria-label={props.label}>
+    <div class={classes('choice', props.class)} role="group" aria-label={props.label} inert={props.inert}>
       {props.options.map(({ id, name, note }) => (
         <button key={id} type="button" aria-pressed={id === props.value} onClick={() => props.pick(id)}>
           <span>{name}</span>
@@ -152,7 +200,7 @@ export function StatRow(props: { stats: Stats; keys?: (stat: StatId) => boolean;
           <dt>
             <abbr title={STATS[stat].name}>{STATS[stat].short}</abbr>
           </dt>
-          <dd>{Math.round(props.stats[stat])}</dd>
+          <dd>{wholeStat(props.stats[stat])}</dd>
           {props.bars && <Bar share={props.stats[stat] / props.bars} />}
         </div>
       ))}
@@ -171,13 +219,14 @@ export function UpgradeCard(props: {
   icon: IconId;
   name: string;
   level?: ComponentChildren;
+  class?: string;
   from: string;
   to: string;
   note: string;
   button: ComponentChildren;
 }) {
   return (
-    <li class="upgrade">
+    <li class={classes('upgrade', props.class)}>
       <Icon id={props.icon} />
       <h3>{props.name}</h3>
       <p class="step">

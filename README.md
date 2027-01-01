@@ -8,6 +8,8 @@ It is an original game in the style of the idle shooter managers on the app stor
 
 **https://poopyt.github.io/game-CS-sim/** on a phone or a computer, free and without an account.
 
+A new career starts with a short tutorial, which can be skipped.
+
 On an iPhone, iPad or Mac, put it on the Home Screen or in the Dock before you start. Safari can delete what a website saved once you have not opened it for a week.
 
 **From the code,** with Node 22.18 or newer:
@@ -21,7 +23,7 @@ Open the address it prints. The "Network" one works on a phone on the same Wi-Fi
 
 **From one file:** `npm run build` packs the whole game into `dist/index.html`, which opens straight from disk.
 
-A career stays in the browser it was played in. To move it, use **Copy save** on the Club page and paste it into the other one.
+A career stays in the browser it was played in. To move it, press **Copy save** in Settings. In the other browser, open "I already have a career" on the first screen and paste it there.
 
 ## Work on it
 

@@ -4,8 +4,10 @@ import type { MissionId } from '../content/missions.ts';
 import type { PageId } from '../content/pages.ts';
 import type { PlanId } from '../content/plans.ts';
 import type { RoleId } from '../content/roles.ts';
+import type { Speed } from '../content/speeds.ts';
 import type { Stats } from '../content/stats.ts';
 import type { StyleId } from '../content/styles.ts';
+import type { StepId } from '../content/tutorial.ts';
 import type { StatLine, TeamSheet } from './match.ts';
 
 /**
@@ -22,6 +24,10 @@ export interface GameState {
   rng: { scouting: number };
 
   org: { name: string; tag: string };
+  /** Where the tutorial has got to, or null once everything is open. */
+  tutorial: StepId | null;
+  /** How fast matches go by, as picked in Settings. Time away always runs at the normal speed. */
+  speed: Speed;
   cash: number;
   /** Earned from missions, checkpoints and the daily login. There is no other way to get any. */
   clout: number;
@@ -66,12 +72,20 @@ export interface GameState {
     playoff: Playoff | null;
     /** After a lost play-off: when the gatekeeper is up for another one. */
     rematchAt: number;
+    /** How many times longer than normal the matches of the last season took, on average. This season's prize is that many times as much. */
+    stretch: number;
+    /** The same for the matches of this season, added up so far. */
+    stretchSoFar: number;
   };
 
   /** The match being played, or null during the break before the next one. */
   match: LiveMatch | null;
   /** When the current break ends. Ignored while a match is on. */
   nextMatchAt: number;
+  /** When the last match ended, or the era began. */
+  lastMatchAt: number;
+  /** How many times longer than normal the last match took, break included. The next one pays that many times as much, so every speed earns the same. */
+  stretch: number;
 
   era: {
     number: number;
@@ -140,6 +154,9 @@ export interface LiveMatch {
   map: MapId;
   /** Index of the opponent in this season's group, or null in a play-off. */
   opponent: number | null;
+  /** The speed it is being played at. */
+  speed: Speed;
+  /** Kick-off. After a change of speed: when it would have been, had the match gone at this speed all along. Can lie between two beats, like the end. */
   startedAt: number;
   endsAt: number;
   /** Our squad as it was at the start; changes count from the next match. */

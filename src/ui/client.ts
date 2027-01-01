@@ -90,6 +90,8 @@ export class Client {
   finished: Finished | null = null;
   toast: Toast | null = null;
   headline: Headline | null = null;
+  /** What somebody has just chipped in, so that the next step of the tutorial can be paid for. */
+  gift = 0;
 
   /** The wall-clock moment that `state.beat` stands for. */
   private at: number;
@@ -169,10 +171,12 @@ export class Client {
   }
 
   send(command: Command): Outcome {
+    const { cash } = this.state;
     const outcome = run(this.state, command);
     if (outcome.ok) {
       this.revision++;
       this.save(Date.now());
+      if (command.type === 'tutorial') this.gift = this.state.cash - cash;
       const news = this.newsOf(command);
       if (news) this.tell(news, 'good', Date.now());
     } else {
@@ -185,6 +189,7 @@ export class Client {
   /** What to say about a command that worked, where the page alone does not show it. */
   private newsOf(command: Command): string | null {
     const { state } = this;
+    if (state.tutorial) return null; // Its card says what happened and what comes next.
     if (command.type === 'sign') {
       const { handle } = playerById(state, command.playerId);
       const { gain } = this.bestFive();
@@ -245,6 +250,7 @@ export class Client {
   begin(name: string, tag: string): void {
     this.fresh = false; // First, because a fresh game is never saved.
     this.send({ type: 'rename', name, tag });
+    this.send({ type: 'tutorial', go: 'start' });
   }
 
   dismissAway(): void {
@@ -314,7 +320,8 @@ export class Client {
       case 'season': {
         const finish = 'Finished ' + place(event.place) + ' in ' + rankName(event.rank) + ': ' + money(event.payout) + '.';
         const gate = event.target !== null ? gatekeeperDef(event.target) : null;
-        if (event.then === 'tooWeak') {
+        // What it takes to go up can wait until the League page is open.
+        if (event.then === 'tooWeak' && !state.tutorial) {
           this.tell(finish + ' Going up takes ' + powerToEnter(event.rank + 1) + ' Power, match-ups included.', 'bad', now);
         } else if (event.then === 'wait') {
           this.tell(finish + ' ' + gate!.name + ' will play us again in ' + span(state.league.rematchAt - state.beat + 59) + '.', 'bad', now);

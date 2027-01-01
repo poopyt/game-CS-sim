@@ -18,7 +18,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 ## Five promises
 
 1. **Time only passes in `advance(state, seconds)`.** Calling it once for a day or 86,400 times for a second gives the same save.
-2. **Away is the same game with half the money.** `catchUp()` runs the same `advance()` and passes it one number, the pay. There are no separate offline rules to balance.
+2. **Away is the same game with half the money.** `catchUp()` runs the same `advance()` and passes it one number, the pay. There are no separate offline rules to balance. Matches go at the normal speed meanwhile.
 3. **The UI never changes the state.** It sends a `Command` through `run()` and gets back either `ok` or the reason it was refused.
 4. **What can be worked out is not saved.** Prices, income, Power, odds and opponents come from `selectors.ts`, `staff.ts` and `league.ts`. Rebalancing never touches a save, and a save stays under 14 KB for life.
 5. **Luck comes from seeds.** Scouting, the league and a player's form each have their own dice, so a new roll in one never changes the others.
@@ -32,15 +32,17 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 | `odds.ts` | The chance to win, from the stats that will be checked. The same weights as the match, without playing it |
 | `staff.ts` | Judgement: the best five, the best plan, form, match-ups |
 | `league.ts`, `season.ts` | Opponents and gatekeepers; fixtures, prizes, promotion, play-offs |
+| `speed.ts` | How long rounds and breaks take, and moving a match that is on to another speed |
 | `scouting.ts`, `players.ts` | Reports, scouting levels, and rolling a player |
 | `goals.ts` | Missions, checkpoints, daily login |
+| `tutorial.ts` | What each step allows, what it needs to be possible, and what its deed has changed |
 | `selectors.ts` | Everything the screen asks about the state |
 | `commands.ts` | Everything a player can do, new eras included |
 | `save.ts`, `migrate.ts` | Reading and writing careers, old ones too |
 
 ## A match
 
-`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every three seconds. So closing the game half-way through cannot change a result.
+`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every 3, 6 or 12 seconds, whichever speed is set. So closing the game half-way through cannot change a result.
 
 Every duel in the log says which stat it checked and who won it. The commentary, the tally under it and the missions all read that.
 
@@ -57,6 +59,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 | A league or map | One row in its file in `content`. A league also needs a gatekeeper in front of it. |
 | A rarity | One row in `content/rarities.ts`, a column in `content/scouts.ts`, and a colour in `ui/style.css`. |
 | Something the player can do | A case in `Command` and `run()` in `engine/commands.ts`, and a button that sends it. |
+| A step of the tutorial | One row in `content/tutorial.ts`: its text, what it opens and what it waits for. If it waits for something new or shows numbers, a case in `engine/tutorial.ts`. The part of the page it is about gets `part()` or `turn()` from `ui/guide.tsx`. |
 | A system that runs on its own clock | A file in `engine`, its state in `state.ts`, and its next due time in `advance()`. |
 | A new kind of news | `GameEvent` in `engine/events.ts`, and its wording in `ui/client.ts`. Events are for feeds; the engine never reads them back. |
 | A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. A test compares the two. |
@@ -68,9 +71,10 @@ After anything that touches strength, income, prices or time, run `npm run balan
 
 One page at a time under a match bar and a header, with the tabs at the bottom. From 1,000 pixels wide, the match moves to a column of its own.
 
-- `app.tsx` is the frame, `cover.tsx` the screens that replace it: welcome, back from away, playing elsewhere, a save that will not open.
+- `app.tsx` is the frame, `cover.tsx` the screens that replace it: welcome, the end of the tutorial, back from away, playing elsewhere, a save that will not open.
 - `pages/` has one file per tab. Each also says when its tab gets a dot.
 - `live.tsx` and `plans.tsx` are the match and the game plans, used by several pages.
+- `guide.tsx` is the tutorial on screen: the card that says what to do next, and what the pages ask to find out whether a part is lit, dark or not there yet. In a career without a tutorial it leaves no trace.
 - `client.ts` owns real time, saving, and the news. It also remembers whatever takes some thinking, until a command or an event changes something.
 - Portraits are drawn from a hash of the player's name, so nothing about them is saved.
 - Every drawing has a width in `style.css`. Safari makes one without as wide as the whole page, and Chrome does not show it.
@@ -83,7 +87,7 @@ One page at a time under a match bar and a header, with the tabs at the bottom. 
 - **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account can read. Bursts become one write, failures are retried, and the header says "Not saving" when two in a row are missed.
 - **For everybody else:** the browser's local storage. That includes friends the page is shared with, because its database turns their saves down. `findSave()` finds out with a small write next to the career. If their account may save later on, the career moves in with it.
 
-How long a browser holds on to a career differs, and `keeps()` in `ui/storage.ts` knows: Apple's can delete one that nobody has opened for a week, unless the game sits on the Home Screen or in the Dock. The welcome screen and the Club page say so where it matters. The website shares its storage with every other site on `poopyt.github.io`, so use only keys that start with `eco-round/`, and never clear the rest.
+How long a browser holds on to a career differs, and `keeps()` in `ui/storage.ts` knows: Apple's can delete one that nobody has opened for a week, unless the game sits on the Home Screen or in the Dock. The welcome screen and the Settings page say so where it matters. The website shares its storage with every other site on `poopyt.github.io`, so use only keys that start with `eco-round/`, and never clear the rest.
 
 Two open copies of one career would undo each other's work, so whoever opened it last is the one playing, and the older copy stands down. On claude.ai a device also looks before it writes, so a phone that slept cannot overwrite what the laptop did since.
 
@@ -93,9 +97,9 @@ A save that cannot be read is never replaced. The game stops and says so.
 
 | Folder | Protects |
 | --- | --- |
-| `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version |
+| `tests/engine` | The promises above, fair matches, odds that hold, squads, scouting, play-offs, goals, eras, saves from every version, the same money at every speed, and tutorials that nobody can get stuck in |
 | `tests/pacing` | The shape of a month, one simulated player per file so they run side by side |
-| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there |
+| `tests/ui` | Every page drawn for eight different careers; saving with two tabs, two devices, a store that fails or never answers; what the website tells each browser, and that its files are there; the Settings page and the whole tutorial, pressed like a player would (`paper.ts` is just enough of a page for that) |
 | `tests/content.test.ts` | Content tables, invented names, number formats, no clocks or loose dice |
 
 ## The build

@@ -4,14 +4,16 @@ import type { MissionId } from '../content/missions.ts';
 import { PAGES, type PageId } from '../content/pages.ts';
 import type { PlanId } from '../content/plans.ts';
 import { ROLE_IDS, type RoleId } from '../content/roles.ts';
+import type { Speed } from '../content/speeds.ts';
 import type { StatId } from '../content/stats.ts';
 import { eachStat } from '../content/stats.ts';
 import type { StyleId } from '../content/styles.ts';
+import { STEPS, type StepDef } from '../content/tutorial.ts';
 import { buySteps } from './curves.ts';
 import { checkpointsReady, dailyClout, dailyReady, missionProgress } from './goals.ts';
 import { emptyTable } from './league.ts';
-import { freshSquad } from './new-game.ts';
-import { fileReport, kept } from './scouting.ts';
+import { freshSquad, newGame } from './new-game.ts';
+import { fileReport, findListing, kept } from './scouting.ts';
 import { noteRecords } from './season.ts';
 import {
   bench,
@@ -35,8 +37,10 @@ import {
   sellPrice,
   slotPrice,
 } from './selectors.ts';
+import { breakBeats } from './speed.ts';
 import { bestFive, type Lineup } from './staff.ts';
 import type { GameState, Listing } from './state.ts';
+import { moveOn, nextStep, notYet, startTutorial } from './tutorial.ts';
 
 /** Everything a player can do. The UI sends these; it never edits the state itself. */
 export type Command =
@@ -70,7 +74,11 @@ export type Command =
   // The long game
   | { type: 'learn'; page: PageId }
   | { type: 'newEra'; keep: number[] }
-  | { type: 'rename'; name: string; tag: string };
+  | { type: 'rename'; name: string; tag: string }
+  // How the game is played
+  | { type: 'speed'; speed: Speed }
+  /** `next` ends a step that is only read. `start` is for careers that have just begun. */
+  | { type: 'tutorial'; go: 'start' | 'next' | 'skip' };
 
 export type Outcome = { ok: true } | { ok: false; reason: string };
 
@@ -79,6 +87,14 @@ const no = (reason: string): Outcome => ({ ok: false, reason });
 const BROKE = no('Not enough cash.');
 
 export function run(state: GameState, command: Command): Outcome {
+  const wait = notYet(state, command);
+  if (wait) return no(wait);
+  const outcome = carryOut(state, command);
+  if (outcome.ok) moveOn(state, command);
+  return outcome;
+}
+
+function carryOut(state: GameState, command: Command): Outcome {
   const { scouting, career } = state;
   switch (command.type) {
     case 'drill': {
@@ -275,17 +291,36 @@ export function run(state: GameState, command: Command): Outcome {
       state.org = { name, tag };
       return OK;
     }
+
+    case 'speed':
+      state.speed = command.speed;
+      return OK;
+
+    case 'tutorial': {
+      const { tutorial } = state;
+      if (command.go === 'start') {
+        if (!untouched(state)) return no('The tutorial is for new careers.');
+        startTutorial(state);
+      } else if (command.go === 'skip') {
+        state.tutorial = null;
+      } else if (tutorial !== null) {
+        if ((STEPS[tutorial] as StepDef).deed) return no('Do this first.');
+        nextStep(state);
+      }
+      return OK;
+    }
   }
+}
+
+/** Has nothing happened in this career yet? The tutorial counts on that, and starting it twice would bring its gifts twice. */
+function untouched(state: GameState): boolean {
+  return JSON.stringify(state) === JSON.stringify(newGame(state.seed, state.org));
 }
 
 function pay(state: GameState, clout: number): Outcome {
   if (state.clout < clout) return no('Not enough clout. Missions earn more.');
   state.clout -= clout;
   return OK;
-}
-
-function findListing(state: GameState, playerId: number): Listing | undefined {
-  return [...state.scouting.report, ...kept(state)].find((l) => l.player.id === playerId);
 }
 
 function unlist(state: GameState, listing: Listing): void {
@@ -304,9 +339,12 @@ function startEra(state: GameState, keep: GameState['players']): void {
   state.fans = 0;
   state.drills = eachStat(() => 0);
   state.facilities = {};
-  state.league = { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0 };
+  // How long the last season took still counts: the first one of the new era is paid by it.
+  const { stretch } = state.league;
+  state.league = { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0, stretch, stretchSoFar: 0 };
   state.match = null;
-  state.nextMatchAt = state.beat + BALANCE.time.breakBeats;
+  state.nextMatchAt = state.beat + breakBeats(state.speed);
+  state.lastMatchAt = state.beat;
   state.era = { number: state.era.number + 1, startedAt: state.beat, bestRank: 0 };
   freshSquad(state, keep);
   state.scouting = {

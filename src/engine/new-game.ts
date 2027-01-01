@@ -1,6 +1,7 @@
 import { BALANCE } from '../balance/config.ts';
 import { PLAN_IDS, type PlanId } from '../content/plans.ts';
 import { ROLE_IDS } from '../content/roles.ts';
+import { NORMAL_SPEED } from '../content/speeds.ts';
 import { eachStat } from '../content/stats.ts';
 import { STYLE_IDS } from '../content/styles.ts';
 import { emptyTable } from './league.ts';
@@ -17,6 +18,8 @@ export function newGame(seed: number, org = { name: 'Basement Five', tag: 'B5' }
     beat: 0,
     rng: { scouting: mixSeed(seed, 2) },
     org: { ...org },
+    tutorial: null,
+    speed: NORMAL_SPEED,
     cash: BALANCE.start.cash,
     clout: 0,
     fans: 0,
@@ -29,9 +32,11 @@ export function newGame(seed: number, org = { name: 'Basement Five', tag: 'B5' }
     drills: eachStat(() => 0),
     facilities: {},
     scouting: { level: 1, upgradeDoneAt: null, nextReportAt: 0, report: [], held: [], night: null, wanted: null },
-    league: { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0 },
+    league: { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0, stretch: 1, stretchSoFar: 0 },
     match: null,
     nextMatchAt: BALANCE.time.breakBeats,
+    lastMatchAt: 0,
+    stretch: 1,
     era: { number: 1, startedAt: 0, bestRank: 0 },
     legacy: null,
     pages: [],

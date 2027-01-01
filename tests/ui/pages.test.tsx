@@ -13,7 +13,7 @@ import type { SaveSlot } from '../../src/ui/storage.ts';
 import { clubAt, HOUR } from '../helpers.ts';
 
 const NOW = Date.UTC(2030, 5, 15, 12);
-const PAGES = ['home', 'squad', 'scouts', 'league', 'goals', 'club'] as const;
+const PAGES = ['home', 'squad', 'scouts', 'league', 'goals', 'club', 'settings'] as const;
 const quiet = () => {};
 
 const nowhere: SaveSlot = { local: false, every: 15_000, failing: false, onTaken: quiet, load: async () => null, save: quiet };

@@ -1,7 +1,6 @@
 import { useState } from 'preact/hooks';
 import { patchFor } from '../../content/eras.ts';
 import { rankName } from '../../content/leagues.ts';
-import { makeTag } from '../../content/names.ts';
 import { CHAPTER_IDS, CHAPTERS, PAGE_IDS, PAGES, type PageId } from '../../content/pages.ts';
 import {
   canStartEra,
@@ -20,7 +19,6 @@ import { classes, Section, type PageProps } from '../bits.tsx';
 import { PlayerCard } from '../cards.tsx';
 import type { Client } from '../client.ts';
 import { Icon } from '../icons.tsx';
-import { keeps } from '../storage.ts';
 
 export function ClubPage({ client }: PageProps) {
   const { state } = client;
@@ -29,8 +27,6 @@ export function ClubPage({ client }: PageProps) {
       <Playbook client={client} />
       <Era client={client} />
       <Career state={state} />
-      <Name client={client} />
-      <Saves client={client} />
     </>
   );
 }
@@ -185,7 +181,7 @@ function Leave({ client, stay }: { client: Client; stay: () => void }) {
   );
 }
 
-// --- Records and housekeeping ----------------------------------------------
+// --- Records ---------------------------------------------------------------
 
 function Career({ state }: { state: GameState }) {
   const { career } = state;
@@ -215,103 +211,6 @@ function Career({ state }: { state: GameState }) {
           ))}
         </tbody>
       </table>
-    </Section>
-  );
-}
-
-function Name({ client }: { client: Client }) {
-  const { org } = client.state;
-  const [name, setName] = useState(org.name);
-  return (
-    <Section title="Team name">
-      <form
-        class="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          client.send({ type: 'rename', name, tag: tagFor(name) });
-        }}
-      >
-        <label class="hidden" for="rename">
-          Team name
-        </label>
-        <input id="rename" maxLength={24} autocomplete="off" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <button type="submit" class="ghost" disabled={!name.trim() || name.trim() === org.name}>
-          Rename
-        </button>
-      </form>
-    </Section>
-  );
-}
-
-/** Up to four letters for a team name somebody typed. */
-export function tagFor(name: string): string {
-  return makeTag(name).replace(/[^A-Z0-9]/g, '') || 'ECO';
-}
-
-/** What to know about a career that lives in this browser alone. */
-const KEPT = {
-  frame: 'The game saves by itself, in this browser only. Some phones clear that when the browser closes, so copy the save now and then.',
-  iphone:
-    'The game saves by itself, in this browser only. iPhones and iPads can delete that when you have not opened the game for a week. To be safe, copy the save, put the game on your Home Screen (Share, then Add to Home Screen) and paste the save there.',
-  mac: 'The game saves by itself, in this browser only. Safari can delete that when you have not opened the game for a week. To be safe, copy the save, put the game in your Dock (File, then Add to Dock) and paste the save there.',
-  long: 'The game saves by itself, on this device only. Copy the save to keep a backup or to move it somewhere else.',
-};
-
-function Saves({ client }: { client: Client }) {
-  const [text, setText] = useState('');
-  const [note, setNote] = useState('');
-  const [sure, setSure] = useState(false);
-
-  const copy = async () => {
-    const save = client.export();
-    try {
-      await navigator.clipboard.writeText(save);
-      setNote('Copied. Keep it somewhere safe.');
-    } catch {
-      setText(save);
-      setNote('Copying was blocked, so here it is to copy by hand.');
-    }
-  };
-  const load = () => {
-    try {
-      client.import(text);
-      setText('');
-      setNote('Career loaded.');
-    } catch (error) {
-      setNote(error instanceof Error ? error.message : 'That did not work.');
-    }
-  };
-
-  return (
-    <Section title="Your save">
-      <p class="facts">{client.local ? KEPT[keeps()] : 'The game saves by itself. Copy the save to keep a backup or to move it somewhere else.'}</p>
-      <div class="actions">
-        <button type="button" class="ghost" onClick={copy}>
-          Copy save
-        </button>
-        <button type="button" class="ghost" disabled={!text.trim()} onClick={load}>
-          Load pasted save
-        </button>
-      </div>
-      <label for="save-text">Paste a save here</label>
-      <textarea id="save-text" rows={3} spellcheck={false} value={text} onInput={(e) => setText(e.currentTarget.value)} />
-      {note && <p role="status">{note}</p>}
-      <div class="actions">
-        {sure ? (
-          <>
-            <button type="button" class="danger" onClick={() => client.startOver()}>
-              Delete this career
-            </button>
-            <button type="button" class="ghost" onClick={() => setSure(false)}>
-              Keep it
-            </button>
-          </>
-        ) : (
-          <button type="button" class="ghost" onClick={() => setSure(true)}>
-            Start over from nothing
-          </button>
-        )}
-      </div>
     </Section>
   );
 }

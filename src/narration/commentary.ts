@@ -76,6 +76,14 @@ const TRADE = ['{k} trades it back on {v}', '{k} gets revenge on {v}', 'Instant 
 
 const PLANT = ['Charge is down near {s}', 'Planted by {s}. Clock is ticking', 'It goes down at {s}'];
 
+/** Said last, unless the last duel already ended the round. */
+const LAST: Record<Exclude<Round['end'], 'elimination'>, readonly string[]> = {
+  detonation: ['The charge goes off', 'Too late. The charge goes off', 'Nobody gets to the charge in time'],
+  defuse: ['The charge is defused', 'Defused, with a second to spare', 'A steady hand, and it is defused'],
+  time: ['Time is up. No charge, no round', 'The clock runs out on the attack', 'Out of time. The defense holds'],
+};
+
+/** The same in two words, for the list of rounds. */
 const ENDINGS: Record<Round['end'], string> = {
   elimination: 'wiped out',
   detonation: 'charge goes off',
@@ -103,6 +111,7 @@ export function tellRound(match: Told, round: Round, index: number): RoundStory 
     lines.push({ text: say(templates, killer, victim), side: sideOf(kill.team), check: kill.check });
   });
   if (round.plantedAfter === round.kills.length) plant();
+  if (round.end !== 'elimination') lines.push({ text: say(LAST[round.end]), side: sideOf(round.winner), check: null });
 
   const hero = heroOf(round);
   return { lines, summary: hero ? name(round.winner, hero.fighter) + ' ' + hero.feat : ENDINGS[round.end] };

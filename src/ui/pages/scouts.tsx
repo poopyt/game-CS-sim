@@ -8,6 +8,7 @@ import {
   bench,
   holdSlots,
   improvement,
+  isOpen,
   knows,
   kept,
   nextScouts,
@@ -21,6 +22,7 @@ import {
 import { clock, count, money, span } from '../../narration/format.ts';
 import { Bar, Change, Choice, classes, PriceButton, Rarity, Section, StatRow, type PageProps } from '../bits.tsx';
 import type { Client } from '../client.ts';
+import { Part, stepOf, turn } from '../guide.tsx';
 import { Icon } from '../icons.tsx';
 import { Portrait } from '../portrait.tsx';
 import { SellButton } from './squad.tsx';
@@ -29,23 +31,38 @@ type Tab = 'report' | 'level';
 type Filter = 'all' | 'better' | RoleId;
 
 export function ScoutsPage({ client }: PageProps) {
-  const [tab, setTab] = useState<Tab>('report');
-  const { scouting } = client.state;
+  const { state } = client;
+  const { scouting } = state;
+  const step = stepOf(state);
+  const [picked, setTab] = useState<Tab>('report');
+  // The tutorial turns to the right tab by itself.
+  const tab = step ? (step.spot === 'level' ? 'level' : 'report') : picked;
   const building = scouting.upgradeDoneAt !== null;
+  const level = 'Scouting level ' + scouting.level + (building ? ' → ' + (scouting.level + 1) : '');
   return (
-    <>
+    <Part state={state} spot={tab}>
       <Choice
         class="tabs"
         label="Scouts"
         value={tab}
         pick={setTab}
+        inert={step ? true : undefined}
         options={[
           { id: 'report', name: 'Report (' + scouting.report.length + ')' },
-          { id: 'level', name: 'Scouting level ' + scouting.level + (building ? ' → ' + (scouting.level + 1) : '') },
+          { id: 'level', name: isOpen(state, 'level') ? level : <Locked name={level} /> },
         ]}
       />
       {tab === 'report' ? <Report client={client} /> : <Level client={client} />}
-    </>
+    </Part>
+  );
+}
+
+function Locked({ name }: { name: string }) {
+  return (
+    <span class="with-lock">
+      <Icon id="lock" />
+      {name}
+    </span>
   );
 }
 
@@ -54,26 +71,35 @@ export function ScoutsPage({ client }: PageProps) {
 function Report({ client }: { client: Client }) {
   const { state } = client;
   const { scouting } = state;
+  const step = stepOf(state);
+  const everything = isOpen(state, 'everything');
   const [filter, setFilter] = useState<Filter>('all');
   const role = filter === 'all' || filter === 'better' ? null : filter;
   const fits = (l: Listing) => (role ? l.player.role === role : filter === 'all' || improvement(state, l) > 0);
   const byPower = (a: Listing, b: Listing) => powerIn(state, b.player, b.player.role) - powerIn(state, a.player, a.player.role);
+  /** During the tutorial, whoever makes the team better comes first. */
+  const byUse = (a: Listing, b: Listing) => Number(improvement(state, b) > 0) - Number(improvement(state, a) > 0);
   const held = kept(state);
   const full = state.players.length >= rosterMax(state);
   const weakest = full ? bench(state).sort((a, b) => powerIn(state, a, a.role) - powerIn(state, b, b.role))[0] : undefined;
-  const shown = scouting.report.filter(fits).sort(byPower);
-  const row = (listing: Listing, isHeld: boolean) => (
-    <Row
-      key={listing.player.id}
-      client={client}
-      listing={listing}
-      held={isHeld}
-      better={improvement(state, listing)}
-      share={Math.min(1, Math.floor((state.cash / listing.price) * 20) / 20)}
-      room={!full}
-      canHold={scouting.held.length < holdSlots(state)}
-    />
-  );
+  const shown = scouting.report.filter(fits).sort((a, b) => (step && byUse(a, b)) || byPower(a, b));
+  const row = (listing: Listing, isHeld: boolean) => {
+    const ask = turn(state, { type: 'sign', playerId: listing.player.id });
+    return (
+      <Row
+        key={listing.player.id}
+        client={client}
+        listing={listing}
+        held={isHeld}
+        better={improvement(state, listing)}
+        share={Math.min(1, Math.floor((state.cash / listing.price) * 20) / 20)}
+        room={!full}
+        canHold={scouting.held.length < holdSlots(state)}
+        mood={state.tutorial === 'report' && listing === shown[0] ? 'lit' : state.tutorial === 'sign' && ask.blocked ? 'dim' : undefined}
+        {...ask}
+      />
+    );
+  };
   return (
     <>
       <div class="report-head">
@@ -81,26 +107,30 @@ function Report({ client }: { client: Client }) {
           New report in <b>{clock(scouting.nextReportAt - state.beat)}</b>
           <small>+/− is the change in Team Power</small>
         </p>
-        <PriceButton
-          label={role ? 'New report with only ' + ROLES[role].name + 's' : 'New report now'}
-          verb={role ? 'Only ' + ROLES[role].name + 's' : 'New now'}
-          price={role ? BALANCE.clout.reportFor : BALANCE.clout.report}
-          have={state.clout}
-          clout
-          press={() => client.send(role ? { type: 'newReport', role } : { type: 'newReport' })}
-        />
+        {everything && (
+          <PriceButton
+            label={role ? 'New report with only ' + ROLES[role].name + 's' : 'New report now'}
+            verb={role ? 'Only ' + ROLES[role].name + 's' : 'New now'}
+            price={role ? BALANCE.clout.reportFor : BALANCE.clout.report}
+            have={state.clout}
+            clout
+            press={() => client.send(role ? { type: 'newReport', role } : { type: 'newReport' })}
+          />
+        )}
       </div>
-      <Choice
-        class="chips"
-        label="Show"
-        value={filter}
-        pick={setFilter}
-        options={[
-          { id: 'all', name: 'All' },
-          { id: 'better', name: 'Better' },
-          ...ROLE_IDS.map((id) => ({ id, name: ROLES[id].short })),
-        ]}
-      />
+      {everything && (
+        <Choice
+          class="chips"
+          label="Show"
+          value={filter}
+          pick={setFilter}
+          options={[
+            { id: 'all', name: 'All' },
+            { id: 'better', name: 'Better' },
+            ...ROLE_IDS.map((id) => ({ id, name: ROLES[id].short })),
+          ]}
+        />
+      )}
       {weakest && (
         <section class="full">
           <p>
@@ -145,12 +175,16 @@ const Row = memo(function Row(props: {
   share: number;
   room: boolean;
   canHold: boolean;
+  /** What the tutorial does to the row, and to the button in it. */
+  mood?: 'lit' | 'dim';
+  lit?: boolean;
+  blocked?: boolean;
 }) {
   const { client, listing, held, better } = props;
   const { player, price } = listing;
   const { state } = client;
   return (
-    <li class={classes('listing', 'r' + (player.rarity + 1))}>
+    <li class={classes('listing', 'r' + (player.rarity + 1), props.mood)}>
       <Portrait name={player.handle} />
       <h3>{player.handle}</h3>
       <p class="what">
@@ -161,22 +195,25 @@ const Row = memo(function Row(props: {
         <b>{powerIn(state, player, player.role)}</b>
         <Change n={better} />
       </p>
-      <button
-        type="button"
-        class="ghost icon-only"
-        aria-pressed={held}
-        disabled={!held && !props.canHold}
-        aria-label={(held ? 'Let go of ' : 'Hold on to ') + player.handle}
-        title={held ? 'Let go' : 'Hold for the next report'}
-        onClick={() => client.send({ type: held ? 'drop' : 'hold', playerId: player.id })}
-      >
-        <Icon id="pin" filled={held} />
-      </button>
+      {isOpen(state, 'everything') && (
+        <button
+          type="button"
+          class="ghost icon-only"
+          aria-pressed={held}
+          disabled={!held && !props.canHold}
+          aria-label={(held ? 'Let go of ' : 'Hold on to ') + player.handle}
+          title={held ? 'Let go' : 'Hold for the next report'}
+          onClick={() => client.send({ type: held ? 'drop' : 'hold', playerId: player.id })}
+        >
+          <Icon id="pin" filled={held} />
+        </button>
+      )}
       <PriceButton
         label={props.room ? 'Sign ' + player.handle : 'Your roster is full. Sell someone first'}
         price={price}
         have={props.share >= 1 ? price : props.share * price}
-        blocked={!props.room}
+        blocked={!props.room || props.blocked}
+        lit={props.lit}
         press={() => client.send({ type: 'sign', playerId: player.id })}
       />
     </li>
@@ -189,6 +226,7 @@ function Level({ client }: { client: Client }) {
   const { state } = client;
   const { level, upgradeDoneAt } = state.scouting;
   const next = nextScouts(state);
+  const everything = isOpen(state, 'everything');
   return (
     <>
       <section class="odds">
@@ -220,6 +258,7 @@ function Level({ client }: { client: Client }) {
               {next.level <= state.career.bestScouts && ' They have done this before, so it costs a tenth.'}
             </p>
             <PriceButton
+              {...turn(state, { type: 'upgradeScouts' })}
               label={'Upgrade scouting to level ' + next.level}
               verb={'Upgrade to level ' + next.level}
               price={next.cost}
@@ -247,39 +286,43 @@ function Level({ client }: { client: Client }) {
         )}
         {!next && <p class="facts">These are the best scouts anybody has.</p>}
       </section>
-      <details class="more">
-        <summary>All {TOP_SCOUT_LEVEL} levels</summary>
-        <div class="scroll-x">
-          <table class="levels">
-            <thead>
-              <tr>
-                <th>Level</th>
-                {RARITIES.map((r) => (
-                  <th key={r.name}>{r.name}</th>
-                ))}
-                <th>Price</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCOUT_LEVELS.map((l, i) => (
-                <tr key={i} class={i + 1 === level ? 'us' : undefined}>
-                  <td>{i + 1}</td>
-                  {RARITIES.map((r, j) => (
-                    <td key={r.name}>{odds(i + 1, j)}</td>
+      {everything && (
+        <details class="more">
+          <summary>All {TOP_SCOUT_LEVEL} levels</summary>
+          <div class="scroll-x">
+            <table class="levels">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  {RARITIES.map((r) => (
+                    <th key={r.name}>{r.name}</th>
                   ))}
-                  <td>{l.cost ? money(l.cost) : ''}</td>
-                  <td>{l.minutes ? span(l.minutes * 60) : ''}</td>
+                  <th>Price</th>
+                  <th>Time</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <p class="facts">
-        A report lists {BALANCE.scouting.least} to {BALANCE.scouting.most} players and is replaced every {BALANCE.scouting.reportMinutes} minutes. You can hold{' '}
-        {count(holdSlots(state), 'player')} from one report to the next.
-      </p>
+              </thead>
+              <tbody>
+                {SCOUT_LEVELS.map((l, i) => (
+                  <tr key={i} class={i + 1 === level ? 'us' : undefined}>
+                    <td>{i + 1}</td>
+                    {RARITIES.map((r, j) => (
+                      <td key={r.name}>{odds(i + 1, j)}</td>
+                    ))}
+                    <td>{l.cost ? money(l.cost) : ''}</td>
+                    <td>{l.minutes ? span(l.minutes * 60) : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {everything && (
+        <p class="facts">
+          A report lists {BALANCE.scouting.least} to {BALANCE.scouting.most} players and is replaced every {BALANCE.scouting.reportMinutes} minutes. You can hold{' '}
+          {count(holdSlots(state), 'player')} from one report to the next.
+        </p>
+      )}
     </>
   );
 }

@@ -93,6 +93,11 @@ class Device {
 
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const levels = (client: Client) => client.state.drills.attack;
+/** Name the team and skip the tutorial: what happens to saves is the same with and without it. */
+const begin = (client: Client, name: string, tag: string) => {
+  client.begin(name, tag);
+  client.send({ type: 'tutorial', go: 'skip' });
+};
 
 describe('the client', () => {
   it('saves nothing until the team has a name', async () => {
@@ -100,14 +105,14 @@ describe('the client', () => {
     const client = new Client(slot, null, Date.now());
     client.tick(Date.now() + MINUTE);
     expect(slot.saves).toBe(0);
-    client.begin('Parking Lot Pigeons', 'PLP');
+    begin(client, 'Parking Lot Pigeons', 'PLP');
     expect(slot.text).toContain('Parking Lot Pigeons');
   });
 
   it('plays on where the save left off', async () => {
     const slot = new Memory();
     const first = new Client(slot, null, Date.now());
-    first.begin('Pigeons', 'PLP');
+    begin(first, 'Pigeons', 'PLP');
     first.tick(Date.now() + 2 * MINUTE);
     first.save(Date.now() + 2 * MINUTE);
 
@@ -120,7 +125,7 @@ describe('the client', () => {
   it('comes back to a report after a longer absence', () => {
     const slot = new Memory();
     const client = new Client(slot, null, Date.now());
-    client.begin('Pigeons', 'PLP');
+    begin(client, 'Pigeons', 'PLP');
     client.tick(Date.now() + 60 * MINUTE);
     expect(client.away?.secondsAway).toBe(3600);
     expect(client.away?.matches).toBeGreaterThan(20);
@@ -129,7 +134,7 @@ describe('the client', () => {
 
   it('waits out a clock that was set back, without losing anything', () => {
     const client = new Client(new Memory(), null, Date.now());
-    client.begin('Pigeons', 'PLP');
+    begin(client, 'Pigeons', 'PLP');
     client.tick(Date.now() + MINUTE);
     client.tick(Date.now() - 24 * 60 * MINUTE);
     expect(client.state.beat).toBe(60);
@@ -140,7 +145,7 @@ describe('the client', () => {
   it('stops playing and saving once another tab has the career', () => {
     const slot = new Memory();
     const client = new Client(slot, null, Date.now());
-    client.begin('Pigeons', 'PLP');
+    begin(client, 'Pigeons', 'PLP');
     slot.onTaken();
     const { saves } = slot;
     client.tick(Date.now() + 60 * MINUTE);
@@ -186,7 +191,7 @@ describe('two tabs of one browser', () => {
     const storage = new SharedStorage();
     vi.stubGlobal('localStorage', storage);
     const first = await storage.open(1);
-    first.as(() => first.client.begin('Pigeons', 'PLP'));
+    first.as(() => begin(first.client, 'Pigeons', 'PLP'));
 
     const second = await storage.open(2);
     expect(first.client.taken).toBe(true);
@@ -207,7 +212,7 @@ describe('two tabs of one browser', () => {
       },
     });
     const { client } = await new SharedStorage().open(1);
-    client.begin('Pigeons', 'PLP');
+    begin(client, 'Pigeons', 'PLP');
     expect(client.unsaved).toBe(true);
   });
 });
@@ -218,7 +223,7 @@ describe('a career kept on claude.ai', () => {
     const phone = await new Device(store).open();
     expect(phone.client.fresh).toBe(true);
     expect(store.writes).toBe(0);
-    phone.client.begin('Pigeons', 'PLP');
+    begin(phone.client, 'Pigeons', 'PLP');
     phone.client.send({ type: 'drill', stat: 'attack', levels: 2 });
     await pass(3000);
     phone.sleep();
@@ -235,7 +240,7 @@ describe('a career kept on claude.ai', () => {
   it('never lets a phone that slept overwrite what was done since', async () => {
     const store = new Store();
     const phone = await new Device(store).open();
-    phone.client.begin('Pigeons', 'PLP');
+    begin(phone.client, 'Pigeons', 'PLP');
     await pass(3000);
     phone.sleep();
 
@@ -265,7 +270,7 @@ describe('a career kept on claude.ai', () => {
   it('turns a burst of purchases into a few writes, and stores the last one', async () => {
     const store = new Store();
     const phone = await new Device(store).open();
-    phone.client.begin('Pigeons', 'PLP');
+    begin(phone.client, 'Pigeons', 'PLP');
     await pass(5000);
     const { writes } = store;
     phone.client.state.cash = 1e6;
@@ -282,7 +287,7 @@ describe('a career kept on claude.ai', () => {
   it('says when saving fails, and recovers by itself', async () => {
     const store = new Store();
     const phone = await new Device(store).open();
-    phone.client.begin('Pigeons', 'PLP');
+    begin(phone.client, 'Pigeons', 'PLP');
     await pass(5000);
     store.down = true;
     phone.client.send({ type: 'drill', stat: 'attack', levels: 1 });
@@ -315,7 +320,7 @@ describe('a friend with the link', () => {
       const friend = await new Device(store).open(id);
       expect(friend.client.fresh).toBe(true);
       expect(friend.client.local).toBe(true);
-      friend.client.begin('Gulls', 'GUL');
+      begin(friend.client, 'Gulls', 'GUL');
       friend.client.send({ type: 'drill', stat: 'attack', levels: 2 });
       await pass(MINUTE);
       expect(friend.client.unsaved).toBe(false);
@@ -340,7 +345,7 @@ describe('a friend with the link', () => {
     const store = new Store();
     store.closed = true;
     const friend = await new Device(store).open('u2');
-    friend.client.begin('Gulls', 'GUL');
+    begin(friend.client, 'Gulls', 'GUL');
     await pass(MINUTE);
     friend.sleep();
 

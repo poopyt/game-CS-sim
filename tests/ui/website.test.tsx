@@ -36,7 +36,8 @@ function slot(local = true) {
 }
 
 const welcome = (local = true) => renderToString(<Welcome client={new Client(slot(local).it, null, NOW)} />);
-const club = (local = true) => renderToString(<Game client={new Client(slot(local).it, writeSave(clubAt(4, 7), NOW), NOW)} now={NOW} page="club" />);
+const tab = (id: 'club' | 'settings', local = true) =>
+  renderToString(<Game client={new Client(slot(local).it, writeSave(clubAt(4, 7), NOW), NOW)} now={NOW} page={id} />);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,9 +53,12 @@ describe('a career kept in the browser', () => {
         // Before the team has a name: a career does not move to the new app by itself.
         expect(start.indexOf(place)).toBeGreaterThan(0);
         expect(start.indexOf(place)).toBeLessThan(start.indexOf('<form'));
-        expect(club()).toContain(place);
+        // After that: what to do with the career there is, down to where it is pasted.
+        expect(tab('settings')).toContain(place);
+        const [, door] = tab('settings').match(/paste the save under &quot;(.+?)&quot;/)!;
+        expect(start).toContain('<summary>' + door + '</summary>');
       } else {
-        expect(start + club()).not.toMatch(/Add to/);
+        expect(start + tab('settings')).not.toMatch(/Add to/);
         expect(start).toContain('kept on this device');
       }
     });
@@ -62,7 +66,14 @@ describe('a career kept in the browser', () => {
 
   it('is nobody else’s business: a career kept with an account says none of this', () => {
     use(BROWSERS.iPhone);
-    expect(welcome(false) + club(false)).not.toMatch(/Add to|this browser|this device/);
+    expect(welcome(false) + tab('settings', false)).not.toMatch(/Add to|this browser|this device/);
+  });
+
+  it('is copied in Settings and nowhere else, and the welcome screen says so', () => {
+    expect(tab('settings')).toContain('Copy save</button>');
+    expect(tab('club')).not.toMatch(/save|this browser|this device/i);
+    // Another copy of the game can be older, with the button still on its Club page.
+    expect(welcome()).toMatch(/open Settings \(the Club page in older versions\) and press &quot;Copy save&quot;/);
   });
 });
 

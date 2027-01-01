@@ -40,8 +40,12 @@ export function kept(state: GameState): Listing[] {
   return night ? [...held, night] : held;
 }
 
+export function findListing(state: GameState, playerId: number): Listing | undefined {
+  return [...state.scouting.report, ...kept(state)].find((l) => l.player.id === playerId);
+}
+
 /** Points a player would add to the squad in their own position. */
-export function improvement(state: GameState, listing: Listing): number {
+export function improvement(state: GameState, listing: Pick<Listing, 'player'>): number {
   const { role } = listing.player;
   return powerIn(state, listing.player, role) - powerIn(state, starter(state, role), role);
 }

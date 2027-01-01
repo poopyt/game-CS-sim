@@ -1,6 +1,7 @@
 import { BALANCE } from '../balance/config.ts';
 import { rarity, TOP_RARITY } from '../content/rarities.ts';
 import { ROLE_IDS, type RoleId } from '../content/roles.ts';
+import { NORMAL_SPEED } from '../content/speeds.ts';
 import { eachStat, STAT_IDS } from '../content/stats.ts';
 import { clamp } from './curves.ts';
 import { emptyTable, rankPower } from './league.ts';
@@ -12,7 +13,7 @@ import { askingPrice, squadPower } from './selectors.ts';
 import type { GameState, Player } from './state.ts';
 
 /** MIGRATIONS[n] turns a version n state into a version n + 1 state. */
-export const MIGRATIONS: Record<number, (old: any) => any> = { 1: toVersion2 };
+export const MIGRATIONS: Record<number, (old: any) => any> = { 1: toVersion2, 2: toVersion3 };
 
 /** The parts of a version 1 save that still mean something. */
 interface Version1 {
@@ -73,7 +74,7 @@ function toVersion2(old: Version1): GameState {
   state.lineup = old.lineup;
   const { partnerships = 0, travel = 0, studio = 0 } = old.facilities;
   state.facilities = { partnerships, travel, studio };
-  state.league = { rank, season: old.league.season + 1, played: 0, table: emptyTable(rank), playoff: null, rematchAt: 0 };
+  state.league = { rank, season: old.league.season + 1, played: 0, table: emptyTable(rank), playoff: null, rematchAt: 0, stretch: 1, stretchSoFar: 0 };
   state.era = old.era;
   state.legacy = old.legacy;
 
@@ -105,4 +106,22 @@ function toVersion2(old: Version1): GameState {
     mostFans: old.fans,
   };
   return state;
+}
+
+/**
+ * Version 2 knew one speed and had no tutorial. Everything played so far went
+ * at the normal speed, and a career that is under way needs no lessons.
+ */
+function toVersion3(old: any): GameState {
+  const { match, league, nextMatchAt } = old;
+  const breakBegan = (match ? match.startedAt : nextMatchAt) - BALANCE.time.breakBeats;
+  return {
+    ...old,
+    tutorial: null,
+    speed: NORMAL_SPEED,
+    league: { ...league, stretch: 1, stretchSoFar: league.played },
+    match: match && { ...match, speed: NORMAL_SPEED },
+    lastMatchAt: breakBegan,
+    stretch: 1,
+  };
 }
