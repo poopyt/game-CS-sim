@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BALANCE } from '../../balance/config.ts';
 import { ROLE_IDS, ROLES, type RoleId } from '../../content/roles.ts';
 import { STAT_IDS } from '../../content/stats.ts';
@@ -6,8 +6,11 @@ import {
   bench,
   drillPower,
   experience,
+  isOpen,
   knows,
   lineupWith,
+  newcomer,
+  notYet,
   offPosition,
   powerIn,
   rosterMax,
@@ -22,9 +25,10 @@ import {
   type Player,
 } from '../../engine/index.ts';
 import { compact, count, money } from '../../narration/format.ts';
-import { Change, Choice, PriceButton, Rarity, Section, StatRow, type PageProps } from '../bits.tsx';
+import { Change, Choice, PriceButton, Rarity, Section, StatRow, SureButton, type PageProps } from '../bits.tsx';
 import { PlayerCard } from '../cards.tsx';
 import type { Client } from '../client.ts';
+import { part, stepOf } from '../guide.tsx';
 import { Icon } from '../icons.tsx';
 
 export function SquadPage({ client }: PageProps) {
@@ -43,6 +47,21 @@ export function SquadPage({ client }: PageProps) {
     choose(swap || chosen.id === id ? null : id);
   }, []);
 
+  const step = stepOf(state);
+  const everything = isOpen(state, 'everything');
+  /** In the tutorial one card is lit at a time: who to send in, then who makes room, then how it turned out. */
+  const guided = (player: Player, role?: RoleId): { mood?: 'lit' | 'dim'; off?: boolean } => {
+    if (!step) return {};
+    const may = (to: RoleId, id: number) => notYet(state, { type: 'assign', role: to, playerId: id }) === null;
+    if (step.deed !== 'assign') return { mood: step.spot === 'five' && role === newcomer(state)?.role ? 'lit' : undefined, off: true };
+    const lit = chosen ? role !== undefined && may(role, chosen.id) : role === undefined && may(player.role, player.id);
+    return { mood: lit ? 'lit' : player === chosen ? undefined : 'dim', off: !lit };
+  };
+  // The second card can be far from the first one. Whoever plays by keyboard is taken along.
+  useLayoutEffect(() => {
+    if (step && chosenId !== null) document.querySelector<HTMLElement>('.card.lit')?.focus({ preventScroll: true });
+  }, [chosenId]);
+
   const reserves = bench(state).sort((a, b) => powerIn(state, b, b.role) - powerIn(state, a, a.role));
   const places = rosterMax(state) - state.players.length;
   const change = (id: number) => {
@@ -51,7 +70,7 @@ export function SquadPage({ client }: PageProps) {
   };
   return (
     <div class="squad">
-      <div class="field">
+      <div {...part(state, 'five', 'field')}>
         <Backdrop />
         {ROLE_IDS.map((role) => {
           const player = starter(state, role);
@@ -69,6 +88,7 @@ export function SquadPage({ client }: PageProps) {
                 lost={off ? 1 - power / powerIn(state, player, player.role) : undefined}
                 chosen={player === chosen}
                 change={change(player.id)}
+                {...guided(player, role)}
                 tap={tap}
               />
             </div>
@@ -76,8 +96,8 @@ export function SquadPage({ client }: PageProps) {
         })}
         <Middle client={client} />
       </div>
-      <TeamStats state={state} />
-      <Section title="Bench" aside={places > 0 ? count(places, 'free place') : 'Full'}>
+      {everything && <TeamStats state={state} />}
+      <Section {...part(state, 'bench')} title="Bench" aside={places > 0 ? count(places, 'free place') : 'Full'}>
         <div class="bench">
           {reserves.map((player) => (
             <PlayerCard
@@ -90,6 +110,7 @@ export function SquadPage({ client }: PageProps) {
               chosen={player === chosen}
               change={change(player.id)}
               short
+              {...guided(player)}
               tap={tap}
             />
           ))}
@@ -99,7 +120,7 @@ export function SquadPage({ client }: PageProps) {
               Nobody here yet. Scouts can help.
             </a>
           )}
-          {state.extraSlots < BALANCE.clout.slotsMax && (
+          {everything && state.extraSlots < BALANCE.clout.slotsMax && (
             <div class="empty-card">
               One more place
               <PriceButton label="Add a place to the roster" price={slotPrice(state)} have={state.clout} clout press={() => client.send({ type: 'addSlot' })} />
@@ -107,7 +128,7 @@ export function SquadPage({ client }: PageProps) {
           )}
         </div>
       </Section>
-      {chosen && <Inspect key={chosen.id} client={client} player={chosen} done={() => choose(null)} />}
+      {everything && chosen && <Inspect key={chosen.id} client={client} player={chosen} done={() => choose(null)} />}
     </div>
   );
 }
@@ -136,9 +157,11 @@ function Middle({ client }: { client: Client }) {
       <b>{squadPower(state)}</b>
       <span>Team Power</span>
       {coached ? null : gain > 0 ? (
-        <button type="button" class="main" onClick={() => client.send({ type: 'bestFive' })}>
-          Best five <Change n={gain} />
-        </button>
+        isOpen(state, 'everything') && (
+          <button type="button" class="main" onClick={() => client.send({ type: 'bestFive' })}>
+            Best five <Change n={gain} />
+          </button>
+        )
       ) : (
         <span>Your best five</span>
       )}
@@ -274,29 +297,18 @@ function Inspect({ client, player, done }: { client: Client; player: Player; don
   );
 }
 
-/** Selling cannot be undone, so it takes two presses. */
 export function SellButton(props: { client: Client; player: Player; named?: boolean; sold?: () => void }) {
   const { client, player } = props;
-  const [sure, setSure] = useState(false);
-  useEffect(() => {
-    if (!sure) return;
-    const timer = setTimeout(() => setSure(false), 3000);
-    return () => clearTimeout(timer);
-  }, [sure]);
   return (
-    <button
-      type="button"
-      class={sure ? 'danger' : 'ghost'}
-      onClick={() => {
-        if (!sure) return setSure(true);
+    <SureButton
+      ask="Really sell?"
+      press={() => {
         client.send({ type: 'sell', playerId: player.id });
         props.sold?.();
       }}
     >
-      {sure
-        ? 'Really sell?'
-        : 'Sell ' + (props.named ? player.handle + ' (' + powerIn(client.state, player, player.role) + ') ' : '') + 'for ' + money(sellPrice(client.state, player))}
-    </button>
+      {'Sell ' + (props.named ? player.handle + ' (' + powerIn(client.state, player, player.role) + ') ' : '') + 'for ' + money(sellPrice(client.state, player))}
+    </SureButton>
   );
 }
 

@@ -26,7 +26,7 @@ export interface StepDef {
   way?: string;
   /** What finishes the step. A step without one is only read, and ends with a button. */
   deed?: Deed;
-  /** Who pays when the club is short of the price. */
+  /** Who pays when the club is short of the price. {gift} is how much. */
   gift?: string;
 }
 
@@ -58,7 +58,7 @@ export const STEPS = {
     title: 'Upgrade the club',
     text: 'Drills make the team stronger. Club upgrades make the club richer. Start with the Partnerships Desk.',
     deed: 'build',
-    gift: 'The pizza place next door chips in',
+    gift: 'The pizza place next door chips in {gift}.',
   },
   built: {
     page: 'home',
@@ -79,15 +79,16 @@ export const STEPS = {
     spot: 'report',
     title: 'Sign a player',
     text: 'Pick somebody with a plus and press their price.',
+    way: 'Open Scouts again and pick somebody from the report.',
     deed: 'sign',
-    gift: 'Somebody’s uncle pays for this one',
+    gift: 'Somebody’s uncle chips in {gift}.',
   },
   swap: {
     page: 'squad',
     spot: 'bench',
     opens: 'squad',
     title: 'Send them in',
-    text: 'New players start on the bench. Tap {new}, then tap {old} to swap the two.',
+    text: '{new} plays best as {role}, and so does {old}. Tap {new}, then tap {old} to swap the two.',
     way: '{new} has signed and is waiting on the bench. Open Squad to send them in.',
     deed: 'assign',
   },
@@ -95,7 +96,8 @@ export const STEPS = {
     page: 'squad',
     spot: 'five',
     title: 'What a swap does',
-    text: 'Everybody has a position they play best, and is worth less in any other. When somebody better sits on the bench, a button in the middle sends in your best five.',
+    text: 'In any other position a player is worth less. When somebody better sits on the bench, a button in the middle sends in your best five.',
+    way: 'Open Squad again to see what the swap did.',
   },
   level: {
     page: 'scouts',
@@ -105,16 +107,25 @@ export const STEPS = {
     text: 'So far your scouts only find Commons. From level 2, about one player in seven is Uncommon. There are ten levels, and each takes money and time.',
     way: 'One more thing. Open Scouts again.',
     deed: 'upgradeScouts',
-    gift: 'The landlord believes in you',
+    gift: 'The landlord believes in you and chips in {gift}.',
   },
   done: {
     page: 'home',
     spot: null,
     opens: 'everything',
-    title: 'The rest is up to you',
-    text: 'Your scouts are on a course for two minutes. Everything else is open now.',
+    title: 'The rest is yours',
+    text: 'Everything else is open now, and the squad plays on when you close the game.',
   },
 } as const satisfies Record<string, StepDef>;
+
+/** The last page goes through the tabs, and what each of them has that the tutorial did not show. */
+export const REST = [
+  { page: 'home', name: 'Home', text: 'A game plan for every kind of opponent.' },
+  { page: 'league', name: 'League', text: 'The table, and what it takes to go up.' },
+  { page: 'goals', name: 'Goals', text: 'Missions, and some rewards to collect.' },
+  { page: 'club', name: 'Club', text: 'What the club learns, and your records.' },
+  { page: 'settings', name: 'Settings', text: 'Slower rounds, and a copy of your save.' },
+] as const;
 
 export type StepId = keyof typeof STEPS;
 export const STEP_IDS = Object.keys(STEPS) as StepId[];

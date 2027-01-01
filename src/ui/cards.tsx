@@ -19,6 +19,10 @@ export const PlayerCard = memo(function PlayerCard(props: {
   /** What tapping this card would do to Team Power. */
   change?: number;
   short?: boolean;
+  /** What the tutorial does to it. */
+  mood?: 'lit' | 'dim';
+  /** Nothing to tap right now. */
+  off?: boolean;
   tap: (id: number) => void;
 }) {
   const { name, level, role, power, away, lost = 0, change, chosen } = props;
@@ -30,7 +34,8 @@ export const PlayerCard = memo(function PlayerCard(props: {
   return (
     <button
       type="button"
-      class={classes('card', 'r' + (level + 1), chosen && 'chosen', change !== undefined && 'target')}
+      class={classes('card', 'r' + (level + 1), chosen && 'chosen', change !== undefined && 'target', props.mood)}
+      disabled={props.off}
       aria-pressed={Boolean(chosen)}
       aria-label={label.filter(Boolean).join(', ')}
       onClick={() => props.tap(props.id)}

@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
  * Just enough of a page for Preact to draw on, so that a test can press what a
  * player presses. What it looks like is for a real browser to say.
  */
-class Mark {
+export class Mark {
   /** What Preact makes new marks with. */
   readonly ownerDocument = PAPER;
   readonly localName: string;
@@ -14,6 +14,7 @@ class Mark {
   data = '';
   value = '';
   attributes = new Map<string, unknown>();
+  style = { setProperty() {} };
   private listeners = new Map<string, (event: object) => unknown>();
 
   constructor(name: string) {
@@ -46,6 +47,7 @@ class Mark {
   }
 
   scrollIntoView() {}
+  focus() {}
 
   get text(): string {
     return this.data + this.childNodes.map((mark) => mark.text).join('');
@@ -83,6 +85,8 @@ export function draw(view: () => VNode) {
     field,
     /** Everything that can be read, in order. */
     text: () => root.text,
+    /** Everything there is, for a test that asks for more than words. */
+    all: () => root.all,
     /** A button that is switched off does nothing, and one in a form sends it. */
     async press(words: string) {
       const pressed = button(words);

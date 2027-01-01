@@ -1,13 +1,15 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { BALANCE } from '../balance/config.ts';
 import { rankName } from '../content/leagues.ts';
 import { makeTag } from '../content/names.ts';
 import { ROLES } from '../content/roles.ts';
+import { REST, STEPS } from '../content/tutorial.ts';
 import { powerIn } from '../engine/index.ts';
-import { compact, count, money, percent, span } from '../narration/format.ts';
-import { Rarity } from './bits.tsx';
+import { clock, compact, count, money, percent, span } from '../narration/format.ts';
+import { NextButton, Rarity } from './bits.tsx';
 import type { Client } from './client.ts';
+import { Icon } from './icons.tsx';
 import { Portrait } from './portrait.tsx';
 import { keeps } from './storage.ts';
 
@@ -15,7 +17,7 @@ import { keeps } from './storage.ts';
 function Cover({ title, children }: { title: string; children: ComponentChildren }) {
   return (
     <div class="cover">
-      <main id="page">
+      <main id="page" tabIndex={-1}>
         <h1>{title}</h1>
         {children}
       </main>
@@ -163,6 +165,32 @@ function Row({ name, value }: { name: string; value: ComponentChildren }) {
       <td>{name}</td>
       <td>{value}</td>
     </tr>
+  );
+}
+
+/** The end of the tutorial: what else there is, and where. */
+export function AllYours({ client }: { client: Client }) {
+  // The button that led here is gone. A keyboard or a screen reader starts at the top of the page.
+  useLayoutEffect(() => document.getElementById('page')!.focus({ preventScroll: true }), []);
+  const { beat, scouting } = client.state;
+  return (
+    <Cover title={STEPS.done.title}>
+      <p>
+        Your scouts are back from their course{scouting.upgradeDoneAt !== null && ' in ' + clock(scouting.upgradeDoneAt - beat)}. {STEPS.done.text}
+      </p>
+      <ul class="rest">
+        {REST.map(({ page, name, text }) => (
+          <li key={page}>
+            <Icon id={page} />
+            <h2>{name}</h2>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
+      <NextButton class="wide" press={() => client.send({ type: 'tutorial', go: 'next' })}>
+        Play on
+      </NextButton>
+    </Cover>
   );
 }
 

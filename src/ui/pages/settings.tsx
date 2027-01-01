@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { makeTag } from '../../content/names.ts';
 import { SPEEDS } from '../../content/speeds.ts';
 import { roundBeats } from '../../engine/index.ts';
-import { Choice, Section, type PageProps } from '../bits.tsx';
+import { Choice, DOUBLE_TAP, Section, type PageProps } from '../bits.tsx';
 import type { Client } from '../client.ts';
 import { keeps } from '../storage.ts';
 
@@ -124,9 +124,6 @@ function Answer({ text }: { text: string }) {
     </p>
   );
 }
-
-/** Two taps this close together, in milliseconds, are one decision. */
-const DOUBLE_TAP = 500;
 
 function StartOver({ client }: { client: Client }) {
   /** When the button was pressed for the first time, or null while nobody has. */
