@@ -1,5 +1,5 @@
 import { BALANCE } from '../balance/config.ts';
-import { makeHandle } from '../content/names.ts';
+import { makeHandle, OUR_WORDS } from '../content/names.ts';
 import { ATTRIBUTES, ROLES, type Attributes, type RoleId } from '../content/roles.ts';
 import { roleRating } from './match.ts';
 import type { Rng } from './rng.ts';
@@ -17,11 +17,12 @@ export function rollShape(rng: Rng, role: RoleId, quality: number): Attributes {
   return shape;
 }
 
-export function rollPlayer(rng: Rng, id: number, role: RoleId, tierIndex: number): Player {
+/** Somebody new, whose name is not confused with anybody in `known`. */
+export function rollPlayer(rng: Rng, id: number, role: RoleId, tierIndex: number, known: readonly Player[]): Player {
   const quality = Math.exp(rng.bell() * BALANCE.strength.talentSpread);
   return {
     id,
-    handle: makeHandle(rng),
+    handle: makeHandle(rng, OUR_WORDS, known.map((p) => p.handle)),
     role,
     tier: tierIndex,
     shape: rollShape(rng, role, quality),

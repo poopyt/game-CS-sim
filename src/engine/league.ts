@@ -1,9 +1,9 @@
 import { BALANCE } from '../balance/config.ts';
 import { leagueAt, NAMED_RANKS } from '../content/leagues.ts';
-import { makeHandle, makeTag, makeTeamName } from '../content/names.ts';
+import { makeHandle, makeTag, makeTeamNames, RIVAL_WORDS } from '../content/names.ts';
 import { ROLE_IDS } from '../content/roles.ts';
 import { logistic } from './curves.ts';
-import { sheetPower, type TeamSheet } from './match.ts';
+import { sheetPower, type Fighter, type TeamSheet } from './match.ts';
 import { rollShape } from './players.ts';
 import { mixSeed, Rng } from './rng.ts';
 import type { GameState, TableRow } from './state.ts';
@@ -53,16 +53,23 @@ export function opponentPower(state: GameState, index: number): number {
   return rankPower(state.league.rank) * place * wobble;
 }
 
+function teamNames(state: GameState): string[] {
+  const { rank } = state.league;
+  const rng = new Rng(opponentSeed(state, groupSize(rank)));
+  return makeTeamNames(rng, Math.min(1, rank / (NAMED_RANKS * 0.6)), groupSize(rank) - 1);
+}
+
 export function opponentSheet(state: GameState, index: number): TeamSheet {
-  const rng = new Rng(mixSeed(opponentSeed(state, index), 1));
-  const name = makeTeamName(rng, Math.min(1, state.league.rank / (NAMED_RANKS * 0.6)));
-  const handles = new Set<string>();
-  const fighters = ROLE_IDS.map((role) => {
-    let handle = makeHandle(rng);
-    while (handles.has(handle)) handle = makeHandle(rng);
-    handles.add(handle);
-    return { handle, role, ...rollShape(rng, role, Math.exp(rng.bell() * 0.12)) };
-  });
+  const seed = opponentSeed(state, index);
+  const name = teamNames(state)[index] as string;
+  // Skill and names roll separate dice, so new words never change old results.
+  const skill = new Rng(mixSeed(seed, 1));
+  const naming = new Rng(mixSeed(seed, 2));
+  const fighters: Fighter[] = [];
+  for (const role of ROLE_IDS) {
+    const handle = makeHandle(naming, RIVAL_WORDS, fighters.map((f) => f.handle));
+    fighters.push({ handle, role, ...rollShape(skill, role, Math.exp(skill.bell() * 0.12)) });
+  }
   const sheet: TeamSheet = { name, tag: makeTag(name), fighters };
   const scale = opponentPower(state, index) / sheetPower(sheet);
   for (const f of fighters) {

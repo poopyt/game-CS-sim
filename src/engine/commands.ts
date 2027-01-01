@@ -18,6 +18,8 @@ import type { GameState } from './state.ts';
 /** Everything a player can do. The UI sends these; it never edits the state itself. */
 export type Command =
   | { type: 'train'; role: RoleId; levels: number }
+  /** Spend everything on training, always topping up the least-trained role. */
+  | { type: 'trainEvenly' }
   | { type: 'build'; facility: FacilityId; levels: number }
   /** Sign the shortlisted player for a role and start them straight away. */
   | { type: 'sign'; role: RoleId }
@@ -41,6 +43,19 @@ export function run(state: GameState, command: Command): Outcome {
       state.cash -= buy.cost;
       state.training[command.role] = level + buy.levels;
       return OK;
+    }
+
+    case 'trainEvenly': {
+      let bought = 0;
+      for (;;) {
+        const role = ROLE_IDS.reduce((a, b) => (state.training[b] < state.training[a] ? b : a));
+        const price = trainingPrice(state.training[role]);
+        if (price > state.cash) break;
+        state.cash -= price;
+        state.training[role]++;
+        bought++;
+      }
+      return bought > 0 ? OK : no('Not enough cash.');
     }
 
     case 'build': {

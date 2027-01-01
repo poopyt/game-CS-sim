@@ -126,6 +126,9 @@ const RULES = {
   },
 } as const;
 
+/** Rounds before overtime. */
+export const REGULATION = RULES.half * 2;
+
 /** What a duel tests, depending on the moment. Each row adds up to 1. */
 const MOMENTS = {
   opening: { aim: 0.7, sense: 0.15, utility: 0, nerve: 0.15 },

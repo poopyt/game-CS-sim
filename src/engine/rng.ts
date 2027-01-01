@@ -38,6 +38,16 @@ export class Rng {
     return items[this.int(items.length)] as T;
   }
 
+  /** A copy in random order. */
+  shuffle<T>(items: readonly T[]): T[] {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = this.int(i + 1);
+      [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+    }
+    return copy;
+  }
+
   /** Index chosen in proportion to its weight. */
   weighted(weights: readonly number[]): number {
     let total = 0;

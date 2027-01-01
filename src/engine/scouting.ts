@@ -12,7 +12,8 @@ import type { GameState } from './state.ts';
 export function findPlayer(state: GameState, emit: Emit): void {
   const rng = new Rng(state.rng.scouting);
   const role = rng.pick(ROLE_IDS);
-  const player = rollPlayer(rng, state.nextPlayerId, role, rng.weighted(scoutOdds(state)));
+  const known = [...state.players, ...Object.values(state.scouting.shortlist)];
+  const player = rollPlayer(rng, state.nextPlayerId, role, rng.weighted(scoutOdds(state)), known);
   state.rng.scouting = rng.state;
   state.scouting.nextFindAt = state.beat + beatsPerFind(state);
 

@@ -1,4 +1,3 @@
-import { NAMED_RANKS } from '../src/content/leagues.ts';
 import { FACILITIES, FACILITY_IDS, type FacilityId } from '../src/content/facilities.ts';
 import { ROLE_IDS, type RoleId } from '../src/content/roles.ts';
 import {
@@ -242,5 +241,3 @@ function signBetterPlayers(state: GameState): number {
   }
   return signed;
 }
-
-export { NAMED_RANKS };

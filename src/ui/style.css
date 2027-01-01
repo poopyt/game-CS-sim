@@ -1,0 +1,714 @@
+/*
+ * Teletext: the text service on old televisions, where people checked live
+ * scores page by page. Forty columns, flat blocks of colour, no corners, no
+ * shadows, no icons. One palette in light and dark alike: it is a TV screen.
+ *
+ * VT323 is 0.4em wide, so 16em is exactly forty columns. The root size makes
+ * that fit the phone.
+ */
+:root {
+  color-scheme: dark;
+  --ground: #1919a6;
+  --deep: #0f0f70;
+  --line: #3a3ad0;
+  --black: #000;
+  --white: #fff;
+  --soft: #c3c8ff;
+  --yellow: #ffe83d;
+  --cyan: #6ae7ff;
+  --green: #4df088;
+  --red: #ff6b6b;
+  --magenta: #ff8cf0;
+  font-size: clamp(18px, calc((100vw - 32px) / 16), 23px);
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--white);
+  font: 1rem/1.1 'VT323', ui-monospace, Menlo, Consolas, monospace;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+p,
+h1,
+h2,
+h3,
+ul,
+ol,
+table {
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3 {
+  font-size: 1rem;
+  text-wrap: balance;
+}
+
+b,
+strong {
+  font-weight: 400;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+.tuning {
+  padding: 2rem 16px;
+}
+
+/* --- The set ------------------------------------------------------------- */
+
+.app {
+  --page: var(--yellow);
+  display: grid;
+  grid-template: 'header' auto 'page' minmax(0, 1fr) 'nav' auto / minmax(0, 1fr);
+  height: 100%;
+  background: var(--ground);
+}
+
+.app.match,
+nav .match {
+  --page: var(--red);
+}
+.app.squad,
+nav .squad {
+  --page: var(--green);
+}
+.app.hq,
+nav .hq {
+  --page: var(--yellow);
+}
+.app.league,
+nav .league {
+  --page: var(--cyan);
+}
+.app.club,
+nav .club {
+  --page: var(--magenta);
+}
+
+header {
+  grid-area: header;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 8px;
+  background: var(--black);
+}
+
+header p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1ch;
+}
+
+.service {
+  color: var(--soft);
+}
+
+.cash strong {
+  color: var(--yellow);
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.cash span {
+  color: var(--green);
+}
+
+main,
+aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+main {
+  grid-area: page;
+}
+
+aside {
+  display: none;
+}
+
+main > *,
+aside > * {
+  padding-inline: 16px;
+}
+
+main > * + *,
+aside > * + * {
+  margin-top: 0.7rem;
+}
+
+main::after,
+aside::after {
+  content: '';
+  display: block;
+  height: 1.4rem;
+}
+
+h1 {
+  padding-block: 0.15rem 0.2rem;
+  background: var(--page);
+  color: var(--black);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1ch;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.1rem;
+  border-bottom: 2px solid var(--line);
+  color: var(--page);
+  font-size: 1.3rem;
+}
+
+h2 small {
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+.lead b {
+  color: var(--yellow);
+}
+
+.dim,
+small {
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+.good,
+.us {
+  color: var(--green);
+}
+
+.bad,
+.them {
+  color: var(--red);
+}
+
+/* --- Coloured keys along the bottom --------------------------------------- */
+
+nav {
+  grid-area: nav;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--black);
+}
+
+nav a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 52px;
+  background: var(--page);
+  color: var(--black);
+  text-decoration: none;
+}
+
+nav a[aria-current] {
+  background: var(--black);
+  color: var(--page);
+  box-shadow: inset 0 4px var(--page);
+}
+
+nav i {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+
+/* --- Buttons and fields --------------------------------------------------- */
+
+button,
+input,
+textarea {
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
+.key {
+  min-height: 46px;
+  padding: 0.2rem 1.5ch;
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.key:active {
+  background: var(--white);
+}
+
+.key.quiet {
+  background: var(--line);
+  color: var(--white);
+}
+
+.key.danger {
+  background: var(--red);
+}
+
+.key:disabled {
+  background: var(--deep);
+  color: #9aa0ec;
+  cursor: default;
+}
+
+.buy {
+  display: grid;
+  align-content: center;
+  min-width: 10.5ch;
+  text-align: center;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.amounts {
+  display: flex;
+  align-items: center;
+}
+
+.amounts span {
+  margin-right: 1ch;
+  color: var(--soft);
+}
+
+.amounts button {
+  min-width: 46px;
+  height: 46px;
+  padding: 0 1ch;
+  background: var(--deep);
+  color: var(--soft);
+}
+
+.amounts button[aria-pressed='true'] {
+  background: var(--white);
+  color: var(--black);
+}
+
+label {
+  display: block;
+  margin-block: 0.7rem 0.25rem;
+  color: var(--soft);
+}
+
+input,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 1ch;
+  background: var(--black);
+  color: var(--yellow);
+}
+
+input::placeholder {
+  color: #8f8f5a;
+}
+
+textarea {
+  margin-bottom: 0.7rem;
+  resize: vertical;
+}
+
+form .key {
+  width: 100%;
+  margin-top: 0.7rem;
+}
+
+/* --- The match ------------------------------------------------------------ */
+
+.board {
+  padding-block: 0.6rem 0.7rem;
+  background: var(--black);
+}
+
+.names,
+.score {
+  display: flex;
+  justify-content: space-between;
+  gap: 2ch;
+}
+
+.names b:first-child,
+.score span:first-child {
+  color: var(--green);
+}
+
+.names b:last-child,
+.score span:last-child {
+  color: var(--red);
+  text-align: right;
+}
+
+.score {
+  align-items: center;
+  font-size: 4rem;
+  line-height: 0.85;
+}
+
+.score small {
+  text-align: center;
+}
+
+/* Ours fills the upper half of a round's column, theirs the lower half. */
+.strip {
+  display: grid;
+  gap: 2px;
+  height: 22px;
+  margin-top: 0.5rem;
+}
+
+.strip i {
+  background: linear-gradient(#26262e, #26262e) center / 100% 2px no-repeat;
+}
+
+.strip i.us {
+  background: linear-gradient(var(--green) 0 0) top / 100% 50% no-repeat;
+}
+
+.strip i.them {
+  background: linear-gradient(var(--red) 0 0) bottom / 100% 50% no-repeat;
+}
+
+/* Tall enough for a busy round, so the page does not jump every three seconds. */
+.now {
+  min-height: 12.6rem;
+}
+
+.now h3 {
+  color: var(--yellow);
+  font-size: 1.5rem;
+  line-height: 1.05;
+}
+
+.now ol,
+.now p + h3 {
+  margin-top: 0.5rem;
+}
+
+.now li + li {
+  margin-top: 0.1rem;
+}
+
+.buys {
+  color: var(--soft);
+}
+
+.news {
+  padding-block: 0.35rem 0.4rem;
+  background: var(--deep);
+  color: var(--cyan);
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 2ch 5ch minmax(0, 1fr);
+  gap: 1.5ch;
+  padding-block: 0.1rem;
+}
+
+.history li > :first-child {
+  color: var(--soft);
+  text-align: right;
+}
+
+.history li > :last-child {
+  color: var(--white);
+}
+
+/* --- Lists and tables ------------------------------------------------------ */
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem 1.5ch;
+  padding-block: 0.55rem;
+  border-bottom: 2px solid var(--line);
+}
+
+.who {
+  display: grid;
+  padding: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.who strong {
+  overflow: hidden;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  color: var(--cyan);
+}
+
+.talent {
+  white-space: nowrap;
+}
+
+.talent i {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.talent s {
+  width: 0.28rem;
+  height: 0.6rem;
+  background: var(--line);
+}
+
+.talent s.on {
+  background: currentColor;
+}
+
+.t2 {
+  color: var(--green);
+}
+.t3 {
+  color: var(--cyan);
+}
+.t4 {
+  color: var(--magenta);
+}
+.t5 {
+  color: var(--yellow);
+}
+.t6 {
+  color: #ffb13d;
+}
+
+.profile {
+  grid-column: 1 / -1;
+  padding: 0.5rem 1ch;
+  background: var(--deep);
+}
+
+.profile p:last-child {
+  margin-top: 0.3rem;
+  color: var(--soft);
+}
+
+.attribute {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr) 6ch;
+  align-items: center;
+  gap: 1ch;
+}
+
+.attribute > :last-child {
+  text-align: right;
+}
+
+.meter {
+  height: 0.6rem;
+  background: var(--line);
+}
+
+.profile .meter {
+  background: var(--ground);
+}
+
+.meter div {
+  height: 100%;
+  background: var(--yellow);
+}
+
+.plain li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1ch;
+  padding-block: 0.15rem;
+}
+
+.plain b {
+  color: var(--yellow);
+}
+
+section p + .plain,
+section p + .pair,
+section .plain + .key,
+section .plain + .pair,
+section p + .meter,
+section .meter + p,
+section .pair + .pair {
+  margin-top: 0.6rem;
+}
+
+/* Tables carry the page gutter in their outer cells so row colours reach the edges. */
+main > table,
+aside > table {
+  padding-inline: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+th,
+td {
+  padding: 0.12rem 0 0.12rem 1ch;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.standings {
+  table-layout: fixed;
+}
+
+.standings :is(th, td):first-child {
+  width: calc(16px + 2ch);
+  padding-left: 16px;
+}
+
+.standings :is(th, td):nth-child(2) {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings :is(th, td):nth-child(3) {
+  width: 4.5ch;
+}
+
+.standings :is(th, td):nth-child(4) {
+  width: 5ch;
+}
+
+.standings :is(th, td):last-child {
+  width: calc(16px + 6.5ch);
+  padding-right: 16px;
+}
+
+.standings .us {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+/* Above this line, you go up. */
+.standings .cut td {
+  border-bottom: 2px solid var(--green);
+}
+
+.two td:last-child {
+  color: var(--yellow);
+}
+
+/* --- Full-screen cards ----------------------------------------------------- */
+
+.card {
+  grid-template-rows: 0 minmax(0, 1fr) 0;
+  background: var(--ground);
+}
+
+.card main {
+  width: 100%;
+  max-width: 24em;
+  margin-inline: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.card .plain,
+.card form {
+  padding-inline: 16px;
+}
+
+.card > main > .key {
+  display: block;
+  width: calc(100% - 32px);
+  margin-inline: 16px;
+}
+
+.haul {
+  color: var(--yellow);
+  font-size: 3.4rem;
+  line-height: 0.95;
+}
+
+/* --- Wide screens: two pages side by side ---------------------------------- */
+
+@media (min-width: 900px) {
+  .app:not(.card, .match) {
+    grid-template:
+      'header header' auto
+      'page live' minmax(0, 1fr)
+      'nav nav' auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .app:not(.card, .match) aside {
+    display: block;
+    grid-area: live;
+    padding-top: 0.7rem;
+    border-left: 2px solid var(--line);
+  }
+
+  .app.match main > :not(h1) {
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+}

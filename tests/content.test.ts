@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { FACILITIES } from '../src/content/facilities.ts';
 import { NAMED_RANKS, rankName } from '../src/content/leagues.ts';
 import { MAPS } from '../src/content/maps.ts';
-import { makeHandle, makeTag, makeTeamName } from '../src/content/names.ts';
+import { makeHandle, makeTag, makeTeamNames, nameKey, OUR_WORDS, RIVAL_WORDS } from '../src/content/names.ts';
 import { ATTRIBUTES, ROLES } from '../src/content/roles.ts';
 import { TIERS } from '../src/content/tiers.ts';
-import { Rng } from '../src/engine/index.ts';
+import { newGame, Rng, run, squadPower } from '../src/engine/index.ts';
+import { compact, power } from '../src/narration/format.ts';
 
 describe('content tables', () => {
   it('have role weights that add up to one', () => {
@@ -36,6 +37,27 @@ describe('content tables', () => {
   });
 });
 
+describe('numbers on screen', () => {
+  it('stay short, and never round up to money you do not have', () => {
+    expect([0, 999.9, 9999.9, 12_345, 999_999, 1.5e6, 2e33, 1e40].map(compact)).toEqual([
+      '0', '999', '9,999', '12.3K', '999K', '1.50M', '2.00Dc', '1.00e40',
+    ]);
+    for (let n = 1; n < 1e36; n *= 1.37) expect(compact(n).length).toBeLessThanOrEqual(6);
+  });
+
+  it('move with every press of Train, from the very first', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = newGame(seed);
+      for (let i = 0; i < 60; i++) {
+        state.cash = 1e9;
+        const before = power(squadPower(state));
+        run(state, { type: 'train', role: (['entry', 'sniper', 'support', 'lurker', 'captain'] as const)[i % 5]!, levels: 1 });
+        expect(power(squadPower(state))).not.toBe(before);
+      }
+    }
+  });
+});
+
 describe('invented names', () => {
   // Real people and organisations have no business turning up in here.
   const REAL_HANDLES =
@@ -47,16 +69,30 @@ describe('invented names', () => {
   it('never produce a famous handle', () => {
     const real = new Set(REAL_HANDLES.split(' '));
     const rng = new Rng(4);
-    for (let i = 0; i < 20_000; i++) expect(real.has(plain(makeHandle(rng)))).toBe(false);
+    const words = [...OUR_WORDS, ...RIVAL_WORDS];
+    for (let i = 0; i < 20_000; i++) expect(real.has(plain(makeHandle(rng, words)))).toBe(false);
+  });
+
+  it('can be told apart: no word is mistaken for one on the other side', () => {
+    const ours = new Set(OUR_WORDS.map(nameKey));
+    for (const word of RIVAL_WORDS) expect(ours.has(nameKey(word)), word).toBe(false);
+    for (const word of [...OUR_WORDS, ...RIVAL_WORDS]) expect(word).toMatch(/^[a-z]{4,}$/);
+    const rng = new Rng(4);
+    for (let i = 0; i < 5_000; i++) {
+      const word = rng.pick(OUR_WORDS);
+      expect(nameKey(makeHandle(rng, [word]))).toBe(nameKey(word));
+    }
   });
 
   it('never produce a famous team, and always a usable tag', () => {
     const real = REAL_TEAMS.split('|').map(plain);
     const rng = new Rng(4);
-    for (let i = 0; i < 5_000; i++) {
-      const name = makeTeamName(rng, rng.next());
-      expect(real).not.toContain(plain(name));
-      expect(makeTag(name)).toMatch(/^[A-Z]{2,4}$/);
+    for (let i = 0; i < 1_000; i++) {
+      const names = makeTeamNames(rng, rng.next(), 7);
+      for (const name of names) {
+        expect(real).not.toContain(plain(name));
+        expect(makeTag(name)).toMatch(/^[A-Z]{2,4}$/);
+      }
     }
   });
 });

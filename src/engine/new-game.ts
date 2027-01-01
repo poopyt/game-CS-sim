@@ -3,12 +3,13 @@ import { ROLE_IDS, type RoleId } from '../content/roles.ts';
 import { emptyTable } from './league.ts';
 import { rollPlayer } from './players.ts';
 import { mixSeed, Rng } from './rng.ts';
-import type { GameState } from './state.ts';
+import type { GameState, Player } from './state.ts';
 
 /** A fresh career: five Ladder Kids, one per role, and just enough cash to start. */
 export function newGame(seed: number, org = { name: 'Basement Five', tag: 'B5' }): GameState {
   const rng = new Rng(mixSeed(seed, 1));
-  const players = ROLE_IDS.map((role, i) => rollPlayer(rng, i + 1, role, 0));
+  const players: Player[] = [];
+  for (const role of ROLE_IDS) players.push(rollPlayer(rng, players.length + 1, role, 0, players));
   const perRole = <T>(make: (i: number) => T) =>
     Object.fromEntries(ROLE_IDS.map((role, i) => [role, make(i)])) as Record<RoleId, T>;
 

@@ -8,6 +8,7 @@ export { groupSize, opponentPower, opponentSheet, powerToEnter, rankPower, stand
 export {
   other,
   playMatch,
+  REGULATION,
   sheetPower,
   type Buy,
   type Kill,

@@ -49,6 +49,17 @@ describe('spending', () => {
     expect(state).toEqual(snapshot);
   });
 
+  it('can spread training evenly in one go', () => {
+    state.cash = 5000;
+    run(state, { type: 'train', role: 'entry', levels: 6 });
+    expect(run(state, { type: 'trainEvenly' }).ok).toBe(true);
+    const levels = Object.values(state.training);
+    expect(Math.max(...levels) - Math.min(...levels)).toBeLessThanOrEqual(1);
+    expect(state.cash).toBeGreaterThanOrEqual(0);
+    expect(state.cash).toBeLessThan(trainingPrice(Math.min(...levels)));
+    expect(run(state, { type: 'trainEvenly' }).ok).toBe(false);
+  });
+
   it('keeps locked facilities locked', () => {
     state.cash = 1e12;
     expect(run(state, { type: 'build', facility: 'analysts', levels: 1 }).ok).toBe(false);
@@ -58,7 +69,7 @@ describe('spending', () => {
 
 describe('the roster', () => {
   const list = (role: (typeof ROLE_IDS)[number], tier: number) => {
-    const player = rollPlayer(new Rng(tier + 5), state.nextPlayerId++, role, tier);
+    const player = rollPlayer(new Rng(tier + 5), state.nextPlayerId++, role, tier, state.players);
     state.scouting.shortlist[role] = player;
     return player;
   };
@@ -83,7 +94,7 @@ describe('the roster', () => {
     list('entry', 5);
     expect(run(state, { type: 'sign', role: 'entry' }).ok).toBe(false);
     state.cash = 1e9;
-    while (state.players.length < BALANCE.scouting.rosterMax) state.players.push(rollPlayer(new Rng(1), state.nextPlayerId++, 'entry', 0));
+    while (state.players.length < BALANCE.scouting.rosterMax) state.players.push(rollPlayer(new Rng(1), state.nextPlayerId++, 'entry', 0, []));
     expect(run(state, { type: 'sign', role: 'entry' })).toMatchObject({ ok: false });
     expect(run(state, { type: 'sign', role: 'support' })).toMatchObject({ ok: false });
   });
