@@ -64,6 +64,9 @@ body,
 #app {
   height: 100%;
 }
+html {
+  scrollbar-color: #5c5a50 transparent;
+}
 body {
   background: var(--ground);
   color: var(--text);
@@ -467,6 +470,11 @@ td:first-child {
 }
 .app > aside {
   display: none;
+}
+/* Both scroll on their own. They are positioned so that the hidden labels inside them stay inside. */
+#page,
+.app > aside {
+  position: relative;
 }
 #page {
   overflow-x: hidden;
