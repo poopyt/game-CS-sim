@@ -1,0 +1,34 @@
+import { BALANCE } from '../balance/config.ts';
+import { makeHandle } from '../content/names.ts';
+import { ATTRIBUTES, ROLES, type Attributes, type RoleId } from '../content/roles.ts';
+import { roleRating } from './match.ts';
+import type { Rng } from './rng.ts';
+import type { Player } from './state.ts';
+
+/**
+ * A random build for a role: the role's usual shape, nudged attribute by
+ * attribute, then scaled so its rating in that role is exactly `quality`.
+ */
+export function rollShape(rng: Rng, role: RoleId, quality: number): Attributes {
+  const shape = { ...ROLES[role].shape } as Attributes;
+  for (const a of ATTRIBUTES) shape[a] *= Math.exp(rng.bell() * BALANCE.strength.shapeSpread);
+  const scale = quality / roleRating(shape, role);
+  for (const a of ATTRIBUTES) shape[a] *= scale;
+  return shape;
+}
+
+export function rollPlayer(rng: Rng, id: number, role: RoleId, tierIndex: number): Player {
+  const quality = Math.exp(rng.bell() * BALANCE.strength.talentSpread);
+  return {
+    id,
+    handle: makeHandle(rng),
+    role,
+    tier: tierIndex,
+    shape: rollShape(rng, role, quality),
+    matches: 0,
+    kills: 0,
+    deaths: 0,
+    assists: 0,
+    ratingSum: 0,
+  };
+}
