@@ -58,7 +58,7 @@ const HOLD = [
 
 const RETAKE = ['{k} breaks in, {v} is gone', '{k} retakes {s} from {v}', '{k} clears {v} off the charge'];
 
-const PLANT = ['Charge is down near {s}', 'Planted by {s}. Clock is ticking', 'They get it down at {s}'];
+const PLANT = ['Charge is down near {s}', 'Planted by {s}. Clock is ticking', 'It goes down at {s}'];
 
 const ENDINGS: Record<Round['end'], string> = {
   elimination: 'wiped out',
