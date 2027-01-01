@@ -1,0 +1,27 @@
+# Eco Round
+
+A text-first idle esports manager, made for its owner's own use. `docs/PLAN.md` says what comes next, `docs/ARCHITECTURE.md` where things go, `docs/SCALING.md` how the numbers work.
+
+## Commands
+
+- `npm run check`: types and all tests, about 10 seconds. Run it before every commit.
+- `npm run balance`: a month of simulated play. Run it after any change to strength, income, prices or time.
+- `npm run dev`, `npm run build`
+
+## Rules
+
+- This is an original game. Names, teams, maps and text are invented here, never copied from another game or from real players and teams.
+- Nothing is for sale. The design rules are in `docs/PLAN.md` under "Nothing to pay for".
+- `src/engine`, `src/content`, `src/balance` and `src/narration` stay pure: no DOM, no clock, no `Math.random`.
+- Time passes only in `advance()`, and any way of slicing it gives the same save.
+- The UI reads `selectors.ts` and changes things only by sending a `Command`.
+- Global numbers live in `src/balance/config.ts`. An item's own numbers sit with the item in `src/content`.
+- Real careers exist. If the shape of the save changes, bump `SAVE_VERSION` and add a migration. If the match rules change, bump `SIM_VERSION`.
+- The climb is tuned to about a month. A new bonus is cancelled out as described in `docs/SCALING.md`, "Room for new systems".
+- Node runs the TypeScript directly: imports end in `.ts`, and no enums or parameter properties.
+
+## The hosted page
+
+https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (slug `0470958e-be7d-486e-96d0-57fa2e55c041`, private to its owner)
+
+To update it: `npm run build`, then publish `dist/index.html` as `index.html` to that same slug, never to a new one, because careers are stored with the page. Its declared capabilities are `db`, `user` and `ui` (`claims: all`); without `db` nothing is saved.

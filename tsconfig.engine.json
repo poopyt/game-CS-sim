@@ -1,0 +1,11 @@
+{
+  // The engine, content, balance and narration layers compile WITHOUT the DOM
+  // or Node typings. Reaching for `document`, `localStorage` or `process` in
+  // there is a compile error, which is what keeps the UI replaceable.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/engine", "src/content", "src/balance", "src/narration"]
+}
