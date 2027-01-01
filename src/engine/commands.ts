@@ -12,8 +12,8 @@ import { STEPS, type StepDef } from '../content/tutorial.ts';
 import { buySteps } from './curves.ts';
 import { checkpointsReady, dailyClout, dailyReady, missionProgress } from './goals.ts';
 import { emptyTable } from './league.ts';
-import { freshSquad } from './new-game.ts';
-import { fileReport, kept } from './scouting.ts';
+import { freshSquad, newGame } from './new-game.ts';
+import { fileReport, findListing, kept } from './scouting.ts';
 import { noteRecords } from './season.ts';
 import {
   bench,
@@ -299,12 +299,12 @@ function carryOut(state: GameState, command: Command): Outcome {
     case 'tutorial': {
       const { tutorial } = state;
       if (command.go === 'start') {
-        if (state.beat > 0) return no('The tutorial is for new careers.');
+        if (!untouched(state)) return no('The tutorial is for new careers.');
         startTutorial(state);
       } else if (command.go === 'skip') {
         state.tutorial = null;
-      } else {
-        if (tutorial === null || (STEPS[tutorial] as StepDef).deed) return no('Do this first.');
+      } else if (tutorial !== null) {
+        if ((STEPS[tutorial] as StepDef).deed) return no('Do this first.');
         nextStep(state);
       }
       return OK;
@@ -312,14 +312,15 @@ function carryOut(state: GameState, command: Command): Outcome {
   }
 }
 
+/** Has nothing happened in this career yet? The tutorial counts on that, and starting it twice would bring its gifts twice. */
+function untouched(state: GameState): boolean {
+  return JSON.stringify(state) === JSON.stringify(newGame(state.seed, state.org));
+}
+
 function pay(state: GameState, clout: number): Outcome {
   if (state.clout < clout) return no('Not enough clout. Missions earn more.');
   state.clout -= clout;
   return OK;
-}
-
-function findListing(state: GameState, playerId: number): Listing | undefined {
-  return [...state.scouting.report, ...kept(state)].find((l) => l.player.id === playerId);
 }
 
 function unlist(state: GameState, listing: Listing): void {

@@ -43,7 +43,8 @@ export function advance(state: GameState, beats: number, emit: Emit = () => {}, 
     if (state.beat >= scouting.nextReportAt) {
       if (away && knows(state, 'night')) keepBestFind(state);
       fileReport(state, emit);
-      prepareStep(state);
     }
+    // Only when something has happened, so that it does not matter how time is sliced.
+    if (state.beat >= due) prepareStep(state);
   }
 }

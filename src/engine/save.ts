@@ -1,3 +1,4 @@
+import { STEP_IDS } from '../content/tutorial.ts';
 import { SIM_VERSION } from './match.ts';
 import { MIGRATIONS } from './migrate.ts';
 import type { GameState } from './state.ts';
@@ -54,5 +55,7 @@ export function readSave(text: string): { state: GameState; savedAt: number } {
     state.match = null;
     state.nextMatchAt = state.beat;
   }
+  // A step this version does not know: better no lessons than no career.
+  if (state.tutorial !== null && !STEP_IDS.includes(state.tutorial)) state.tutorial = null;
   return { state, savedAt: file.savedAt };
 }
