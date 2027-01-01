@@ -252,8 +252,8 @@ export function tagFor(name: string): string {
 const KEPT = {
   frame: 'The game saves by itself, in this browser only. Some phones clear that when the browser closes, so copy the save now and then.',
   iphone:
-    'The game saves by itself, in this browser only. iPhones and iPads can delete that when you have not opened the game for a week. To be safe, copy the save, tap Share, then Add to Home Screen, and paste the save there.',
-  mac: 'The game saves by itself, in this browser only. Safari can delete that when you have not opened the game for a week. To be safe, copy the save, choose File, then Add to Dock, and paste the save there.',
+    'The game saves by itself, in this browser only. iPhones and iPads can delete that when you have not opened the game for a week. To be safe, copy the save, put the game on your Home Screen (Share, then Add to Home Screen) and paste the save there.',
+  mac: 'The game saves by itself, in this browser only. Safari can delete that when you have not opened the game for a week. To be safe, copy the save, put the game in your Dock (File, then Add to Dock) and paste the save there.',
   long: 'The game saves by itself, on this device only. Copy the save to keep a backup or to move it somewhere else.',
 };
 

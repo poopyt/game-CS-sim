@@ -27,11 +27,11 @@ function Cover({ title, children }: { title: string; children: ComponentChildren
 const MOVE_FIRST = {
   iphone: {
     what: 'Put the game on your Home Screen first.',
-    how: 'Tap Share, then Add to Home Screen, and start from there. iPhones and iPads can delete the saves of websites you have not opened for a week.',
+    how: 'Tap Share, which newer iPhones keep behind the three dots, then Add to Home Screen. Start from there. iPhones and iPads can delete the saves of websites you have not opened for a week.',
   },
   mac: {
     what: 'Put the game in your Dock first.',
-    how: 'Choose File, then Add to Dock, and start from there. Safari can delete the saves of websites you have not opened for a week.',
+    how: 'Choose File, then Add to Dock. Start from there. Safari can delete the saves of websites you have not opened for a week.',
   },
   frame: null,
   long: null,
@@ -69,7 +69,7 @@ export function Welcome({ client }: { client: Client }) {
           Play the first match
         </button>
       </form>
-      {client.local && !move && <p class="facts">Your career is kept in this browser, so come back on the same device.</p>}
+      {client.local && !move && <p class="facts">Your career is kept on this device only, so come back here to play on.</p>}
       <Bring client={client} />
     </Cover>
   );

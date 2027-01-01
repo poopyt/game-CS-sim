@@ -55,14 +55,14 @@ describe('a career kept in the browser', () => {
         expect(club()).toContain(place);
       } else {
         expect(start + club()).not.toMatch(/Add to/);
-        expect(start).toContain('come back on the same device');
+        expect(start).toContain('kept on this device');
       }
     });
   }
 
   it('is nobody else’s business: a career kept with an account says none of this', () => {
     use(BROWSERS.iPhone);
-    expect(welcome(false) + club(false)).not.toMatch(/Add to|this browser|same device/);
+    expect(welcome(false) + club(false)).not.toMatch(/Add to|this browser|this device/);
   });
 });
 
