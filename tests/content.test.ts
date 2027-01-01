@@ -5,7 +5,7 @@ import { CHECKS, PLAN_IDS, PLANS } from '../src/content/plans.ts';
 import { FACILITIES } from '../src/content/facilities.ts';
 import { GATEKEEPERS } from '../src/content/gatekeepers.ts';
 import { LEAGUES, NAMED_RANKS, rankName } from '../src/content/leagues.ts';
-import { MAPS } from '../src/content/maps.ts';
+import { MAP_IDS, MAPS } from '../src/content/maps.ts';
 import { METRICS, MISSIONS, type MissionDef } from '../src/content/missions.ts';
 import { makeHandle, makeTag, makeTeamName, nameKey, OUR_WORDS, RIVAL_WORDS } from '../src/content/names.ts';
 import { CHAPTER_IDS, PAGE_IDS, PAGES } from '../src/content/pages.ts';
@@ -14,8 +14,10 @@ import { ROLES } from '../src/content/roles.ts';
 import { SCOUT_LEVELS } from '../src/content/scouts.ts';
 import { STAT_IDS, STATS } from '../src/content/stats.ts';
 import { STYLES, type StyleDef } from '../src/content/styles.ts';
-import { pagesFor, Rng } from '../src/engine/index.ts';
+import { pagesFor, playMatch, Rng } from '../src/engine/index.ts';
+import { tellRound } from '../src/narration/commentary.ts';
 import { compact, percent } from '../src/narration/format.ts';
+import { plainTeam } from './helpers.ts';
 
 const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
 
@@ -90,6 +92,26 @@ describe('content tables', () => {
     for (const f of Object.values(FACILITIES)) expect(f.costGrowth).toBeGreaterThan(1);
     for (const m of Object.values(MAPS)) expect(m.spots.length).toBeGreaterThanOrEqual(4);
     for (const stat of STAT_IDS) expect(STATS[stat].short).toHaveLength(3);
+  });
+});
+
+describe('commentary', () => {
+  it('tells every round to its end, and whose it was', () => {
+    const [home, away] = [plainTeam(50), plainTeam(50)];
+    const ends = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const match = { home, away, map: MAP_IDS[seed % MAP_IDS.length]!, seed };
+      for (const [i, round] of playMatch({ ...match, favours: null }, true).log.entries()) {
+        const { lines } = tellRound(match, round, i);
+        const last = lines.at(-1)!;
+        ends.add(round.end);
+        expect(last.side).toBe(round.winner === 0 ? 'us' : 'them');
+        // The last duel says it all, or else there is a line about the charge or the clock.
+        expect(last.check === null).toBe(round.end !== 'elimination');
+        for (const { text } of lines) expect(text).toMatch(/^[^{}]{6,60}$/);
+      }
+    }
+    expect(ends.size).toBe(4);
   });
 });
 
