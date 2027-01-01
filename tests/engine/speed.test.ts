@@ -274,9 +274,12 @@ describe('closing the game', () => {
   it('hands the match that is on back at the speed of the player', () => {
     const report = catchUp(state, 6 * HOUR);
     expect(report.matches).toBeGreaterThan(250);
-    while (!state.match) advance(state, 1);
+    // Back in the middle of a match.
+    while (!state.match || state.match.endsAt < state.beat + 10) advance(state, 1, undefined, true);
+    const { seed } = state.match;
+    expect(state.match.speed).toBe(NORMAL_SPEED);
     advance(state, 1);
-    expect(state.match.speed).toBe(0.5);
+    expect(state.match).toMatchObject({ seed, speed: 0.5 });
   });
 
   it('pays in full for what was watched, and half for the rest', () => {

@@ -64,7 +64,7 @@ export const STEPS = {
     page: 'home',
     spot: 'upgrades',
     title: 'What an upgrade does',
-    text: 'Sponsors pay every second, and now they pay more. Other upgrades open as you climb: more prize money, more fans, cheaper drills.',
+    text: 'Sponsors pay every second, and now they pay more. Other upgrades open as you climb: bigger prizes, even more cash per second, cheaper drills.',
   },
   report: {
     page: 'scouts',

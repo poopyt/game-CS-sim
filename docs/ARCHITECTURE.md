@@ -52,7 +52,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 
 | To add | Change |
 | --- | --- |
-| A facility | One row in `content/facilities.ts`, and an icon with the same id in `ui/icons.tsx`. |
+| A club upgrade | One row in `content/facilities.ts`, and an icon with the same id in `ui/icons.tsx`. It has to be felt the second it is bought, and a test checks that it is. |
 | A mission | One row in `content/missions.ts`. If it counts something new: an entry in `METRICS`, its case in `goals.ts`, and a number in `career`, which changes the save. |
 | A page in the playbook | One row in `content/pages.ts`, and `knows(state, 'id')` where it makes a difference. |
 | A style of opponent | One row in `content/styles.ts`. Its points have to add up to 0. Careers that exist need a standing order for it, which changes the save. |
@@ -62,7 +62,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 | A step of the tutorial | One row in `content/tutorial.ts`: its text, what it opens and what it waits for. If it waits for something new or shows numbers, a case in `engine/tutorial.ts`. The part of the page it is about gets `part()` or `turn()` from `ui/guide.tsx`. |
 | A system that runs on its own clock | A file in `engine`, its state in `state.ts`, and its next due time in `advance()`. |
 | A new kind of news | `GameEvent` in `engine/events.ts`, and its wording in `ui/client.ts`. Events are for feeds; the engine never reads them back. |
-| A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. A test compares the two. |
+| A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. A test compares the two. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. The same goes for how strong opponents are, such as `ladder.step`. |
 | A change to the save | Bump `SAVE_VERSION` in `engine/save.ts` and add the step to `MIGRATIONS` in `migrate.ts`, with an old save in `tests/fixtures`. |
 
 After anything that touches strength, income, prices or time, run `npm run balance` and read [SCALING.md](SCALING.md).

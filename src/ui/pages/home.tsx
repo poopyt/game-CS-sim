@@ -15,13 +15,15 @@ import {
   isOpen,
   nextFixture,
   powerToEnter,
+  sponsorRate,
   squadPower,
   squadSheet,
   standings,
   teamStats,
+  upgraded,
   type GameState,
 } from '../../engine/index.ts';
-import { bonus, place } from '../../narration/format.ts';
+import { bonus, place, rate } from '../../narration/format.ts';
 import { AmountPicker, Change, classes, planPurchase, PriceButton, Section, UpgradeCard, type Amount, type PageProps } from '../bits.tsx';
 import type { Client } from '../client.ts';
 import { bought, Part, part, turn } from '../guide.tsx';
@@ -166,9 +168,8 @@ function Drills({ client, amount }: { client: Client; amount: Amount }) {
 }
 
 const BOOSTS: Record<BoostId, string> = {
-  sponsorIncome: 'Sponsor money',
+  sponsorIncome: 'Cash per second',
   prizeMoney: 'Prize money',
-  fanGain: 'New fans',
   drillDiscount: 'Drill prices',
 };
 
@@ -189,7 +190,7 @@ function Facility({ client, id, amount }: { client: Client; id: FacilityId; amou
   }
   if (level >= max) {
     return (
-      <li class="upgrade">
+      <li class="upgrade long">
         <Icon id={id} />
         <h3>{def.name}</h3>
         <p class="step">
@@ -200,14 +201,16 @@ function Facility({ client, id, amount }: { client: Client; id: FacilityId; amou
     );
   }
   const buy = planPurchase((owned) => facilityPrice(id, owned), level, amount, state.cash, max);
+  // Cash per second is always in view, so a card says exactly how much will be added to it.
+  const extra = sponsorRate(upgraded(state, id, buy.levels)) - sponsorRate(state);
   return (
     <UpgradeCard
-      class={bought(state, 'upgrades', level)}
+      class={classes('long', bought(state, 'upgrades', level))}
       icon={id}
       name={def.name}
       from={effect(level)}
       to={effect(level + buy.levels)}
-      note={BOOSTS[def.boost] + '. ' + def.blurb}
+      note={(extra > 0 ? '+' + rate(extra) + ' cash per second' : BOOSTS[def.boost]) + '. ' + def.blurb}
       button={
         <PriceButton
           {...turn(state, { type: 'build', facility: id, levels: buy.levels })}

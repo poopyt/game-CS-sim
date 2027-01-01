@@ -117,8 +117,9 @@ describe('careers from version 2', () => {
     const old = JSON.parse(text).state;
     const { state } = readSave(text);
 
-    // Nothing is lost, and nobody who is under way gets a tutorial.
-    expect(state).toMatchObject(old);
+    // Nothing is lost, and nobody who is under way gets a tutorial. Opponents have
+    // changed a little since, so a match that was on kicks off again.
+    expect(state).toMatchObject({ ...old, match: null, nextMatchAt: old.match ? old.beat : old.nextMatchAt });
     expect(state.tutorial).toBeNull();
     expect(state.speed).toBe(NORMAL_SPEED);
 

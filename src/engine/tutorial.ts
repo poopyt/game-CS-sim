@@ -18,6 +18,7 @@ import {
   squadPower,
   squadSheet,
   starter,
+  upgraded,
 } from './selectors.ts';
 import type { GameState, Player } from './state.ts';
 
@@ -165,11 +166,8 @@ export function effects(state: GameState): Effect[] {
       const after = wholeStat(teamStats(squadSheet(state))[stat]);
       return [{ what: 'stat', stat, before: after - 1, after }, ...team(power - 1)];
     }
-    case 'built': {
-      const partnerships = facilityLevel(state, 'partnerships') - 1;
-      const without = { ...state, facilities: { ...state.facilities, partnerships } };
-      return [{ what: 'sponsors', before: sponsorRate(without), after: sponsorRate(state) }];
-    }
+    case 'built':
+      return [{ what: 'sponsors', before: sponsorRate(upgraded(state, 'partnerships', -1)), after: sponsorRate(state) }];
     case 'swapped': {
       const out = newcomer(state);
       return out ? team(squadPower(state, lineupWith(state, out.role, out.id))) : [];

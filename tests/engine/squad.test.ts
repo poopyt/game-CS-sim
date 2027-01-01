@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/balance/config.ts';
+import { FACILITIES, FACILITY_IDS } from '../../src/content/facilities.ts';
 import { RARITIES } from '../../src/content/rarities.ts';
 import { ROLE_IDS, type RoleId } from '../../src/content/roles.ts';
 import { STAT_IDS } from '../../src/content/stats.ts';
@@ -13,6 +14,7 @@ import {
   experience,
   facilityPrice,
   lineupWith,
+  matchPrize,
   newGame,
   powerIn,
   Rng,
@@ -21,6 +23,7 @@ import {
   sellPrice,
   sheetPower,
   slotPrice,
+  sponsorRate,
   rosterMax,
   squadPower,
   squadSheet,
@@ -32,6 +35,7 @@ import {
   type Player,
 } from '../../src/engine/index.ts';
 import { rollPlayer } from '../../src/engine/players.ts';
+import { clubAt } from '../helpers.ts';
 
 let state: GameState;
 beforeEach(() => {
@@ -246,6 +250,21 @@ describe('spending', () => {
     expect(state.cash).toBeGreaterThanOrEqual(0);
     expect(state.cash).toBeLessThan(drillPrice(state, Math.min(...levels)));
     expect(run(state, { type: 'drillEvenly' }).ok).toBe(false);
+  });
+
+  it.each(FACILITY_IDS)('feels the %s upgrade the second it is paid for', (id) => {
+    // Everything a player sees an upgrade by: the cash per second on top, the prize of a win, the price of a drill.
+    const signs = (s: GameState) => [sponsorRate(s), matchPrize(s, true), 1 / drillPrice(s, 30)];
+    for (const level of [0, 5, 24]) {
+      const club = clubAt(FACILITIES[id].unlockRank + level, 5);
+      club.facilities = { partnerships: level, travel: level, studio: level, coaches: level };
+      club.cash = 1e12;
+      const before = signs(club);
+      expect(run(club, { type: 'build', facility: id, levels: 1 }).ok).toBe(true);
+      const gains = signs(club).map((now, i) => now / before[i]!);
+      expect(Math.max(...gains)).toBeGreaterThan(1.015);
+      expect(Math.min(...gains)).toBe(1);
+    }
   });
 
   it('keeps locked facilities locked, and stops at the top level', () => {

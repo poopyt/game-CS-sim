@@ -55,7 +55,7 @@ Each one can be played as soon as it lands.
 
 Two Rares differ only in numbers today. Give every player a trait, and let players who start together build a bond over their matches.
 
-- *Ice Cold* wins more Nerve checks when outnumbered. *Student* gains experience twice as fast. *Crowd Favourite* brings in fans.
+- *Ice Cold* wins more Nerve checks when outnumbered. *Student* gains experience twice as fast. *Crowd Favourite* makes sponsors pay more.
 - **The choice:** is the stronger signing worth breaking up a pair with 500 matches together?
 - **Where it goes:** `content/traits.ts`; traits and bonds in the save; in-match effects in `match.ts` and `odds.ts`.
 

@@ -17,7 +17,7 @@ A text-first idle esports manager, made for its owner and their friends. `docs/P
 - Time passes only in `advance()`, and any way of slicing it gives the same save.
 - The UI reads `selectors.ts` and changes things only by sending a `Command`.
 - Global numbers live in `src/balance/config.ts`. An item's own numbers sit with the item in `src/content`.
-- Real careers exist. If the shape of the save changes, bump `SAVE_VERSION` and add a migration. If the match rules change, bump `SIM_VERSION`.
+- Real careers exist. If the shape of the save changes, bump `SAVE_VERSION` and add a migration. If the match rules or the strength of opponents change, bump `SIM_VERSION`.
 - The climb is tuned to about a month. A new bonus is cancelled out as described in `docs/SCALING.md`, "Room for new systems".
 - Node runs the TypeScript directly: imports end in `.ts`, and no enums or parameter properties.
 

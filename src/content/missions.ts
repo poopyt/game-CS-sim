@@ -148,7 +148,7 @@ export const MISSIONS = {
     name: 'Crowd favourites',
     metric: 'fans',
     task: 'Win over {n} fans',
-    steps: [[1_000, 5], [25_000, 5], [250_000, 10], [2_000_000, 15], [15_000_000, 20], [100_000_000, 30]],
+    steps: [[1_000, 5], [15_000, 5], [75_000, 10], [500_000, 15], [3_000_000, 20], [12_000_000, 30]],
   },
   eras: {
     name: 'Old hands',
