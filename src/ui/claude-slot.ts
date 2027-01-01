@@ -20,18 +20,39 @@ export interface SaveDoc {
 const REST = 2_000;
 const RETRY = 5_000;
 
-/** Null when this page has nowhere to keep saves, for example when signed out. */
-export async function claudeSlot(host: ClaudeHost): Promise<SaveSlot | null> {
+/** A career, if there is one yet, and where it is kept from now on. */
+export interface Found {
+  slot: SaveSlot;
+  saved: string | null;
+}
+
+/**
+ * With the player's account if it takes saves, and in this browser otherwise.
+ * People the owner shares the page with can play, but the page's database
+ * turns their saves down, and whoever is signed out has none at all.
+ */
+export async function findSave(host: ClaudeHost | undefined, browser: SaveSlot): Promise<Found> {
+  const account = host?.use ? await accountSlot(host) : null;
+  const saved = (await account?.load()) ?? null;
+  if (account && saved !== null) return { slot: account, saved };
+  // A career from this browser moves in with the account, once there is one that takes it.
+  const local = await browser.load();
+  return { slot: account && (await account.accepts()) ? account : browser, saved: local };
+}
+
+async function accountSlot(host: ClaudeHost): Promise<ClaudeSlot | null> {
   const [db, user] = await Promise.all([host.use('db'), host.use('user')]);
   const id = await user?.id();
-  return db && id ? new ClaudeSlot(db.doc('data/users/' + id + '/career')) : null;
+  return db && id ? new ClaudeSlot((name) => db.doc('data/users/' + id + '/' + name)) : null;
 }
 
 class ClaudeSlot implements SaveSlot {
+  readonly local = false;
   readonly every = 60_000;
   onTaken = () => {};
 
   private doc: SaveDoc;
+  private trial: SaveDoc;
   private me: string = crypto.randomUUID();
   /** Whoever wrote the save we are playing on from. */
   private author: unknown = undefined;
@@ -40,8 +61,19 @@ class ClaudeSlot implements SaveSlot {
   private writing = false;
   private misses = 0;
 
-  constructor(doc: SaveDoc) {
-    this.doc = doc;
+  constructor(doc: (name: string) => SaveDoc) {
+    this.doc = doc('career');
+    this.trial = doc('trial');
+  }
+
+  /** The only way to know is to try, next to the career and not on top of it. */
+  async accepts(): Promise<boolean> {
+    try {
+      await this.trial.set({ at: Date.now() });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** One miss is a hiccup. Two in a row are worth telling the player about. */

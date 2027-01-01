@@ -79,8 +79,8 @@ One page at a time under a match bar and a header, with the tabs at the bottom. 
 
 `ui/client.ts` writes after every command and on a timer, through a `SaveSlot` (`ui/storage.ts`):
 
-- **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account uses. Bursts become one write, failures are retried, and the header says "Not saving" when two in a row are missed.
-- **Anywhere else:** the browser's local storage.
+- **On claude.ai** (`ui/claude-slot.ts`): the page's own database, in a document only that account can read. Bursts become one write, failures are retried, and the header says "Not saving" when two in a row are missed.
+- **For everybody else:** the browser's local storage. That includes friends the page is shared with, because its database turns their saves down. `findSave()` finds out with a small write next to the career. If their account may save later on, the career moves in with it.
 
 Two open copies of one career would undo each other's work, so whoever opened it last is the one playing, and the older copy stands down. On claude.ai a device also looks before it writes, so a phone that slept cannot overwrite what the laptop did since.
 

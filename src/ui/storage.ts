@@ -1,5 +1,7 @@
 /** Where a career is kept. Anything that can hold one string will do. */
 export interface SaveSlot {
+  /** True when the career lives in this browser and nowhere else. */
+  readonly local: boolean;
   /** Milliseconds between automatic saves. Every command saves as well. */
   readonly every: number;
   /** True while saves are not getting through. The header says so. */
@@ -23,6 +25,7 @@ let refused = false;
 
 /** This browser. */
 export const browserSlot: SaveSlot = {
+  local: true,
   every: 15_000,
   get failing() {
     return refused;

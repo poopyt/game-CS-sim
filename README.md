@@ -6,7 +6,7 @@ It is an original game in the style of the idle shooter managers on the app stor
 
 ## Play
 
-**On claude.ai:** https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (private to its owner; the career follows their account from phone to laptop)
+**On claude.ai:** https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (private until its owner shares it; their career follows their account from phone to laptop, and a friend's stays in the friend's browser)
 
 **On a computer,** with Node 22.18 or newer:
 

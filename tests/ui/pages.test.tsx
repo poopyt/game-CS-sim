@@ -16,7 +16,7 @@ const NOW = Date.UTC(2030, 5, 15, 12);
 const PAGES = ['home', 'squad', 'scouts', 'league', 'goals', 'club'] as const;
 const quiet = () => {};
 
-const nowhere: SaveSlot = { every: 15_000, failing: false, onTaken: quiet, load: async () => null, save: quiet };
+const nowhere: SaveSlot = { local: false, every: 15_000, failing: false, onTaken: quiet, load: async () => null, save: quiet };
 
 /** Open a career on screen, as if it had been closed for so many seconds. */
 function open(state: GameState, closedFor = 1): Client {
@@ -113,6 +113,7 @@ describe('pages', () => {
 describe('covers', () => {
   it('draw', () => {
     check(<Welcome client={new Client(nowhere, null, NOW)} />);
+    check(<Welcome client={new Client({ ...nowhere, local: true }, null, NOW)} />);
     check(<Elsewhere takeBack={quiet} />);
     check(<Unreachable retry={quiet} />);
     check(<Broken saved="{" error={new Error('No.')} startOver={quiet} />);

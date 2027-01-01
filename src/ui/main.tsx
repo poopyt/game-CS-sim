@@ -1,6 +1,6 @@
 import { render, type ComponentChild } from 'preact';
 import { App } from './app.tsx';
-import { claudeSlot, type ClaudeHost } from './claude-slot.ts';
+import { findSave, type ClaudeHost } from './claude-slot.ts';
 import { Client } from './client.ts';
 import { Broken, Unreachable } from './cover.tsx';
 import { browserSlot, type SaveSlot } from './storage.ts';
@@ -23,17 +23,11 @@ async function start(): Promise<void> {
   client = null;
   show(<p class="loading">Loading your club</p>);
   try {
-    const { slot, saved } = await inTime(findSave());
+    const { slot, saved } = await inTime(findSave((globalThis as { claude?: ClaudeHost }).claude, browserSlot));
     open(slot, saved);
   } catch {
     show(<Unreachable retry={() => void start()} />);
   }
-}
-
-async function findSave(): Promise<{ slot: SaveSlot; saved: string | null }> {
-  const host = (globalThis as { claude?: ClaudeHost }).claude;
-  const slot = (host?.use && (await claudeSlot(host))) || browserSlot;
-  return { slot, saved: await slot.load() };
 }
 
 function open(slot: SaveSlot, saved: string | null): void {

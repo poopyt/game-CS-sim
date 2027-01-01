@@ -126,6 +126,11 @@ export class Client {
     return this.slot.failing;
   }
 
+  /** True when the career lives in this browser and nowhere else. */
+  get local(): boolean {
+    return this.slot.local;
+  }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

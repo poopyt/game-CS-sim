@@ -23,6 +23,6 @@ A text-first idle esports manager, made for its owner's own use. `docs/PLAN.md` 
 
 ## The hosted page
 
-https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (slug `0470958e-be7d-486e-96d0-57fa2e55c041`, private to its owner)
+https://claude.ai/artifact/1YoHqBLjgXvPTNStXoHkfz (slug `0470958e-be7d-486e-96d0-57fa2e55c041`; its owner decides who else can open it)
 
-To update it: `npm run build`, then publish `dist/index.html` as `index.html` to that same slug, never to a new one, because careers are stored with the page. Its declared capabilities are `db`, `user` and `ui` (`claims: all`); without `db` nothing is saved.
+To update it: `npm run build`, then publish `dist/index.html` as `index.html` to that same slug, never to a new one, because careers are stored with the page. Its declared capabilities are `db`, `user` and `ui` (`claims: all`); without `db` the owner's career is not found. Friends it is shared with cannot write to `db`, so their careers go to their browser (`findSave()` in `src/ui/claude-slot.ts`).
