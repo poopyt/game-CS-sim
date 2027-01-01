@@ -118,6 +118,30 @@ Luck moves a single career by a few days, so compare medians. Win rates stay aro
 
 Clout comes to about 1,600 in a month, and there is always something to spend it on.
 
+## Match speed
+
+| | A round | A break | A match with its break | A season of seven | Prizes and fans |
+| --- | --- | --- | --- | --- | --- |
+| 2×, the normal speed | 3 s | 6 s | 69 s | 8 min | ×1 |
+| 1× | 6 s | 12 s | 2 min 20 s | 16 min | ×2 |
+| 0.5× | 12 s | 24 s | 4 min 40 s | 32 min | ×4 |
+
+`prize = usual prize × how many times longer than normal the match before took`
+
+A season is paid the same way, by how long the matches of the season before took on average. So money comes in as fast at every speed. While the game is closed, matches go at 2×.
+
+**Why the match before?** By the time a match pays, everybody has seen how it went. If its own length counted, slowing down whenever we are ahead would bring in about 20% more prize money, and everybody would have to do it. Now the length is settled before anybody knows what it will be multiplied by. A little is left, because one-sided matches are short and the table shows who comes next: switching several times in every match, without a single mistake, makes 6 to 7% more prize money, which is about 4% of all income.
+
+World League I, by how fast somebody watches whenever the game is open (medians of thirteen careers):
+
+| | 2× | 1× | 0.5× |
+| --- | --- | --- | --- |
+| Regular, half an hour a day | day 28 | day 27 | day 28 |
+| Devoted, two hours a day | day 20 | day 20 | day 22 |
+| Left open for eight hours a day | day 21 | day 22 | day 21 |
+
+Slow speeds never help, and cost two days at most. They are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 30 at 1× and 50 at 0.5×.
+
 ## What each number does
 
 A regular player, one change at a time, medians of three careers:
@@ -175,6 +199,7 @@ npm run balance                                          six players, 40 days
 npm run balance -- --profile regular --days 60 --seed 2
 npm run balance -- --set ladder.step=29.2                try a number without editing the file
 npm run balance -- --set scout.4.cost=6e6                level 5 at half the price
+npm run balance -- --speed 0.5                           everybody watches at 0.5×
 ```
 
 - **Length of the climb:** `ladder.step`, or `drills.costGrowth`.

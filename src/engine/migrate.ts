@@ -74,7 +74,7 @@ function toVersion2(old: Version1): GameState {
   state.lineup = old.lineup;
   const { partnerships = 0, travel = 0, studio = 0 } = old.facilities;
   state.facilities = { partnerships, travel, studio };
-  state.league = { rank, season: old.league.season + 1, played: 0, table: emptyTable(rank), playoff: null, rematchAt: 0, stretch: 0 };
+  state.league = { rank, season: old.league.season + 1, played: 0, table: emptyTable(rank), playoff: null, rematchAt: 0, stretch: 1, stretchSoFar: 0 };
   state.era = old.era;
   state.legacy = old.legacy;
 
@@ -119,8 +119,9 @@ function toVersion3(old: any): GameState {
     ...old,
     tutorial: null,
     speed: NORMAL_SPEED,
-    league: { ...league, stretch: league.played },
+    league: { ...league, stretch: 1, stretchSoFar: league.played },
     match: match && { ...match, speed: NORMAL_SPEED },
     lastMatchAt: breakBegan,
+    stretch: 1,
   };
 }

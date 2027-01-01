@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/balance/config.ts';
-import { advance, beatsForAbsence, catchUp, newGame, run } from '../../src/engine/index.ts';
+import { SPEEDS } from '../../src/content/speeds.ts';
+import { advance, beatsForAbsence, catchUp, newGame, Rng, run } from '../../src/engine/index.ts';
 import { clubAt, DAY, HOUR } from '../helpers.ts';
 
 describe('time', () => {
@@ -19,6 +20,28 @@ describe('time', () => {
       advance(uneven, step, quiet, away);
       left -= step;
     }
+    expect(seconds).toEqual(whole);
+    expect(uneven).toEqual(whole);
+  });
+
+  it('gives the same result however it is sliced, with the game opened, closed and set to other speeds in between', () => {
+    const slices: ((i: number) => number)[] = [() => Infinity, () => 1, (i) => 1 + ((i * 7919) % 97)];
+    const [whole, seconds, uneven] = slices.map((slice) => {
+      const state = clubAt(5, 42);
+      const rng = new Rng(3);
+      let calls = 0;
+      for (let part = 0; part < 150; part++) {
+        run(state, { type: 'speed', speed: rng.pick(SPEEDS) });
+        const away = rng.chance(0.3);
+        for (let left = 1 + rng.int(600); left > 0; ) {
+          const step = Math.min(left, slice(calls++));
+          advance(state, step, () => {}, away);
+          left -= step;
+        }
+      }
+      return state;
+    });
+    expect(whole!.career.matches).toBeGreaterThan(150);
     expect(seconds).toEqual(whole);
     expect(uneven).toEqual(whole);
   });

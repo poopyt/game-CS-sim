@@ -1,6 +1,7 @@
 /**
  * npm run balance                     how a month goes for each kind of player
  * npm run balance -- --days 60        a longer look
+ * npm run balance -- --speed 0.5      everybody watches at 0.5×
  * npm run balance -- --set income.base=2 --set facility.coaches.costGrowth=1.3
  *                                     try numbers without editing the config
  */
@@ -12,6 +13,7 @@ import { FACILITIES } from '../src/content/facilities.ts';
 import { RARITIES } from '../src/content/rarities.ts';
 import { SCOUT_LEVELS } from '../src/content/scouts.ts';
 import { rankName } from '../src/content/leagues.ts';
+import { SPEEDS } from '../src/content/speeds.ts';
 import { drillLevels, playCareer, PROFILES, type Career, type Profile } from './bot.ts';
 
 const { values: args } = parseArgs({
@@ -19,6 +21,7 @@ const { values: args } = parseArgs({
     days: { type: 'string', default: '40' },
     seed: { type: 'string', default: '1' },
     profile: { type: 'string' },
+    speed: { type: 'string', default: '2' },
     set: { type: 'string', multiple: true, default: [] },
   },
 });
@@ -28,7 +31,9 @@ for (const change of args.set) applyOverride(change);
 if (args.profile) {
   const profile = PROFILES[args.profile as keyof typeof PROFILES];
   if (!profile) throw new Error(`Unknown profile. Pick one of: ${Object.keys(PROFILES).join(', ')}`);
-  report(profile, playCareer(profile, Number(args.days), Number(args.seed)));
+  const speed = SPEEDS.find((s) => s === Number(args.speed));
+  if (!speed) throw new Error(`Unknown speed. Pick one of: ${SPEEDS.join(', ')}`);
+  report(profile, playCareer({ ...profile, speed }, Number(args.days), Number(args.seed)));
 } else {
   // One process per player type, so the whole table takes as long as the slowest.
   const outputs = await Promise.all(Object.keys(PROFILES).map(runProfile));

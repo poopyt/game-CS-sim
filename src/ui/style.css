@@ -851,8 +851,16 @@ nav a[aria-current] .badge {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: 196px;
+  /* Seven lines and not a pixel more, or a bit of the eighth would show. */
+  height: 191px;
   overflow: hidden;
+}
+/* Lines fill the box from the top. If they do not all fit, the newest stays in sight. */
+ol.feed {
+  justify-content: flex-end;
+}
+ol.feed li:last-child {
+  margin-bottom: auto;
 }
 .feed li {
   display: grid;

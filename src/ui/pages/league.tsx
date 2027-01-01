@@ -24,7 +24,8 @@ import { PlanPicker, StyleFacts } from '../plans.tsx';
 
 export function LeaguePage({ client }: PageProps) {
   const { state } = client;
-  const { rank } = state.league;
+  const { rank, stretch } = state.league;
+  const pays = (at: number) => money(seasonPrize(state, at) * stretch);
   return (
     <>
       <p class="facts">
@@ -32,7 +33,7 @@ export function LeaguePage({ client }: PageProps) {
       </p>
       <Table client={client} />
       <p class="facts">
-        1st place pays {money(seasonPrize(state, 0))}, {place(1)} pays {money(seasonPrize(state, 1))}. Tap a team to see how they play.
+        1st place pays {pays(0)}, {place(1)} pays {pays(1)}. Tap a team to see how they play.
       </p>
       <GoingUp client={client} />
       <Section title="Roadmap">

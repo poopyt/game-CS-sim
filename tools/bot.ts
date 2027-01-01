@@ -2,6 +2,7 @@ import { FACILITIES, FACILITY_IDS, type FacilityDef, type FacilityId } from '../
 import { MISSION_IDS } from '../src/content/missions.ts';
 import { PAGE_IDS, type PageId } from '../src/content/pages.ts';
 import { ROLE_IDS } from '../src/content/roles.ts';
+import type { Speed } from '../src/content/speeds.ts';
 import { STAT_IDS } from '../src/content/stats.ts';
 import { STYLE_IDS, STYLES } from '../src/content/styles.ts';
 import {
@@ -57,6 +58,8 @@ export interface Profile {
   style: 'planner' | 'sensible' | 'tapper';
   /** New ranks they want to have gained before starting a new era. Infinity never does. */
   eraGain: number;
+  /** How fast they watch matches, if not at the normal speed. */
+  speed?: Speed;
 }
 
 const range = (from: number, to: number, step: number) =>
@@ -115,6 +118,7 @@ const PAGE_ORDER: PageId[] = [
 
 export function playCareer(profile: Profile, days: number, seed = 1): Career {
   const state = newGame(seed);
+  if (profile.speed) run(state, { type: 'speed', speed: profile.speed });
   const log: Career = {
     reached: [0],
     eras: [],

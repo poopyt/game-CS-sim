@@ -18,7 +18,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 ## Five promises
 
 1. **Time only passes in `advance(state, seconds)`.** Calling it once for a day or 86,400 times for a second gives the same save.
-2. **Away is the same game with half the money.** `catchUp()` runs the same `advance()` and passes it one number, the pay. There are no separate offline rules to balance.
+2. **Away is the same game with half the money.** `catchUp()` runs the same `advance()` and passes it one number, the pay. There are no separate offline rules to balance. Matches go at the normal speed meanwhile.
 3. **The UI never changes the state.** It sends a `Command` through `run()` and gets back either `ok` or the reason it was refused.
 4. **What can be worked out is not saved.** Prices, income, Power, odds and opponents come from `selectors.ts`, `staff.ts` and `league.ts`. Rebalancing never touches a save, and a save stays under 14 KB for life.
 5. **Luck comes from seeds.** Scouting, the league and a player's form each have their own dice, so a new roll in one never changes the others.
@@ -32,6 +32,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 | `odds.ts` | The chance to win, from the stats that will be checked. The same weights as the match, without playing it |
 | `staff.ts` | Judgement: the best five, the best plan, form, match-ups |
 | `league.ts`, `season.ts` | Opponents and gatekeepers; fixtures, prizes, promotion, play-offs |
+| `speed.ts` | How long rounds and breaks take, and moving a match that is on to another speed |
 | `scouting.ts`, `players.ts` | Reports, scouting levels, and rolling a player |
 | `goals.ts` | Missions, checkpoints, daily login |
 | `selectors.ts` | Everything the screen asks about the state |
@@ -40,7 +41,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 
 ## A match
 
-`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every three seconds. So closing the game half-way through cannot change a result.
+`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every 3, 6 or 12 seconds, whichever speed is set. So closing the game half-way through cannot change a result.
 
 Every duel in the log says which stat it checked and who won it. The commentary, the tally under it and the missions all read that.
 

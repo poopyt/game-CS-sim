@@ -37,7 +37,7 @@ import {
   sellPrice,
   slotPrice,
 } from './selectors.ts';
-import { breakBeats, changeSpeed } from './speed.ts';
+import { breakBeats } from './speed.ts';
 import { bestFive, type Lineup } from './staff.ts';
 import type { GameState, Listing } from './state.ts';
 import { moveOn, nextStep, notYet, startTutorial } from './tutorial.ts';
@@ -293,7 +293,7 @@ function carryOut(state: GameState, command: Command): Outcome {
     }
 
     case 'speed':
-      changeSpeed(state, command.speed);
+      state.speed = command.speed;
       return OK;
 
     case 'tutorial': {
@@ -339,7 +339,9 @@ function startEra(state: GameState, keep: GameState['players']): void {
   state.fans = 0;
   state.drills = eachStat(() => 0);
   state.facilities = {};
-  state.league = { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0, stretch: 0 };
+  // How long the last season took still counts: the first one of the new era is paid by it.
+  const { stretch } = state.league;
+  state.league = { rank: 0, season: 0, played: 0, table: emptyTable(0), playoff: null, rematchAt: 0, stretch, stretchSoFar: 0 };
   state.match = null;
   state.nextMatchAt = state.beat + breakBeats(state.speed);
   state.lastMatchAt = state.beat;
