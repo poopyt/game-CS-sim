@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claudeSlot, type ClaudeHost, type SaveDoc } from '../../src/ui/claude-slot.ts';
+import { findSave, type ClaudeHost, type SaveDoc } from '../../src/ui/claude-slot.ts';
 import { Client } from '../../src/ui/client.ts';
 import type { SaveSlot } from '../../src/ui/storage.ts';
 
@@ -11,6 +11,7 @@ afterEach(() => vi.useRealTimers());
 
 /** One browser's storage, shared by its tabs. */
 class Memory implements SaveSlot {
+  local = true;
   every = 15_000;
   failing = false;
   onTaken = () => {};
@@ -31,6 +32,8 @@ class Store implements SaveDoc {
   writes = 0;
   down = false;
   stale = false;
+  /** People from outside see an empty store, and every write of theirs is turned down. */
+  closed = false;
   paths: string[] = [];
 
   async get() {
@@ -39,9 +42,13 @@ class Store implements SaveDoc {
     return { data: () => body, metadata: { fromCache: stale } };
   }
   async set(data: Record<string, unknown>) {
-    if (this.down) throw { code: 'unavailable' };
+    this.check();
     this.body = data;
     this.writes++;
+  }
+  private check() {
+    if (this.down) throw { code: 'unavailable' };
+    if (this.closed) throw { code: 'invalid_argument' };
   }
   host(id: string | null = 'u1'): ClaudeHost {
     const use = async (name: string) =>
@@ -50,7 +57,7 @@ class Store implements SaveDoc {
         : {
             doc: (path: string) => {
               this.paths.push(path);
-              return this;
+              return path.endsWith('/career') ? this : { get: this.get, set: async () => this.check() };
             },
           };
     return { use } as ClaudeHost;
@@ -60,15 +67,16 @@ class Store implements SaveDoc {
 /** A phone or laptop with the game open, ticking like the real page does. */
 class Device {
   client!: Client;
+  browser = new Memory();
   private timer: ReturnType<typeof setInterval> | undefined;
   private store: Store;
 
   constructor(store: Store) {
     this.store = store;
   }
-  async open(): Promise<this> {
-    const slot = (await claudeSlot(this.store.host()))!;
-    this.client = new Client(slot, await slot.load(), Date.now());
+  async open(id: string | null = 'u1'): Promise<this> {
+    const { slot, saved } = await findSave(this.store.host(id), this.browser);
+    this.client = new Client(slot, saved, Date.now());
     this.wake();
     await pass(0);
     return this;
@@ -220,7 +228,8 @@ describe('a career kept on claude.ai', () => {
     expect(laptop.client.fresh).toBe(false);
     expect(laptop.client.state.org.name).toBe('Pigeons');
     expect(levels(laptop.client)).toBe(levels(phone.client));
-    expect(new Set(store.paths)).toEqual(new Set(['data/users/u1/career']));
+    expect(store.paths.every((path) => path.startsWith('data/users/u1/'))).toBe(true);
+    expect(phone.browser.saves + laptop.browser.saves).toBe(0);
   });
 
   it('never lets a phone that slept overwrite what was done since', async () => {
@@ -291,15 +300,58 @@ describe('a career kept on claude.ai', () => {
   it('refuses to guess from a copy the store has not confirmed', async () => {
     const store = new Store();
     store.stale = true;
-    const slot = (await claudeSlot(store.host()))!;
-    const load = slot.load();
-    const failed = expect(load).rejects.toThrow('did not answer');
+    const failed = expect(findSave(store.host(), new Memory())).rejects.toThrow('did not answer');
     await pass(15_000);
     await failed;
   });
 
-  it('has no slot for someone who is signed out', async () => {
-    expect(await claudeSlot(new Store().host(null))).toBeNull();
-    expect(await claudeSlot({ use: async () => null } as ClaudeHost)).toBeNull();
+});
+
+describe('a friend with the link', () => {
+  it('keeps a career in their own browser, whether signed in or not', async () => {
+    for (const id of ['u2', null]) {
+      const store = new Store();
+      store.closed = true;
+      const friend = await new Device(store).open(id);
+      expect(friend.client.fresh).toBe(true);
+      expect(friend.client.local).toBe(true);
+      friend.client.begin('Gulls', 'GUL');
+      friend.client.send({ type: 'drill', stat: 'attack', levels: 2 });
+      await pass(MINUTE);
+      expect(friend.client.unsaved).toBe(false);
+      friend.sleep();
+
+      await pass(10 * MINUTE);
+      const before = levels(friend.client);
+      await friend.open(id);
+      expect(friend.client.state.org.name).toBe('Gulls');
+      expect(levels(friend.client)).toBe(before);
+      expect(store.writes).toBe(0);
+    }
+  });
+
+  it('plays in the browser where the page has no database at all', async () => {
+    const browser = new Memory();
+    expect((await findSave({ use: async () => null } as ClaudeHost, browser)).slot).toBe(browser);
+    expect((await findSave(undefined, browser)).slot).toBe(browser);
+  });
+
+  it('takes the career along once their account may save', async () => {
+    const store = new Store();
+    store.closed = true;
+    const friend = await new Device(store).open('u2');
+    friend.client.begin('Gulls', 'GUL');
+    await pass(MINUTE);
+    friend.sleep();
+
+    store.closed = false;
+    await friend.open('u2');
+    expect(friend.client.state.org.name).toBe('Gulls');
+    friend.client.send({ type: 'drill', stat: 'attack', levels: 1 });
+    await pass(3000);
+    friend.sleep();
+    const elsewhere = await new Device(store).open('u2');
+    expect(elsewhere.client.state.org.name).toBe('Gulls');
+    expect(elsewhere.client.local).toBe(false);
   });
 });

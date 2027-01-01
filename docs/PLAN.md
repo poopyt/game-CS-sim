@@ -31,7 +31,7 @@ These are design rules. A feature that breaks one gets changed.
 | Goals | 23 missions, a checkpoint for every division, a daily login. |
 | New eras | Start over for pages in the playbook. Thirteen pages that let you see more, do more and plan ahead, and a little more income. |
 | Time away | Played out exactly as if the game had been open, except for the money, with a report when you return. |
-| Saving | With your claude.ai account on the hosted page, in the browser elsewhere. Copy and paste moves a career between them. |
+| Saving | With the owner's claude.ai account on the hosted page. For friends it is shared with, and anywhere else, in the browser. Copy and paste moves a career between them. |
 
 ## Why a new era makes the game easier to play, not just faster
 

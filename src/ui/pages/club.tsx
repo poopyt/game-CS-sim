@@ -274,7 +274,11 @@ function Saves({ client }: { client: Client }) {
 
   return (
     <Section title="Your save">
-      <p class="facts">The game saves by itself. Copy the save to keep a backup or to move it somewhere else.</p>
+      <p class="facts">
+        {client.local
+          ? 'The game saves by itself, in this browser only. Some phones clear that when the browser closes, so copy the save now and then.'
+          : 'The game saves by itself. Copy the save to keep a backup or to move it somewhere else.'}
+      </p>
       <div class="actions">
         <button type="button" class="ghost" onClick={copy}>
           Copy save

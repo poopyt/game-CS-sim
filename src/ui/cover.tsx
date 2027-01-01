@@ -48,6 +48,7 @@ export function Welcome({ client }: { client: Client }) {
           Play the first match
         </button>
       </form>
+      {client.local && <p class="facts">Your career is kept in this browser, so come back on the same device.</p>}
     </Cover>
   );
 }
