@@ -3,7 +3,7 @@ import { playCareer, PROFILES } from '../../tools/bot.ts';
 
 const DAY = 86_400;
 
-it('just tapping the cheapest upgrade is a perfectly good way to play', () => {
-  const career = playCareer(PROFILES.tapper, 38);
-  expect(career.reached[29]).toBeLessThan(38 * DAY);
+it('just tapping whatever is affordable is a perfectly good way to play', () => {
+  const career = playCareer(PROFILES.tapper, 28);
+  expect(career.reached[24]).toBeLessThan(24 * DAY);
 }, 60_000);

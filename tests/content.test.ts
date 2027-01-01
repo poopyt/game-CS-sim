@@ -1,29 +1,84 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CHECKS, PLAN_IDS, PLANS } from '../src/content/plans.ts';
 import { FACILITIES } from '../src/content/facilities.ts';
-import { NAMED_RANKS, rankName } from '../src/content/leagues.ts';
+import { GATEKEEPERS } from '../src/content/gatekeepers.ts';
+import { LEAGUES, NAMED_RANKS, rankName } from '../src/content/leagues.ts';
 import { MAPS } from '../src/content/maps.ts';
-import { makeHandle, makeTag, makeTeamNames, nameKey, OUR_WORDS, RIVAL_WORDS } from '../src/content/names.ts';
-import { ATTRIBUTES, ROLES } from '../src/content/roles.ts';
-import { TIERS } from '../src/content/tiers.ts';
-import { newGame, Rng, run, squadPower } from '../src/engine/index.ts';
-import { compact, power } from '../src/narration/format.ts';
+import { METRICS, MISSIONS, type MissionDef } from '../src/content/missions.ts';
+import { makeHandle, makeTag, makeTeamName, nameKey, OUR_WORDS, RIVAL_WORDS } from '../src/content/names.ts';
+import { CHAPTER_IDS, PAGE_IDS, PAGES } from '../src/content/pages.ts';
+import { RARITIES } from '../src/content/rarities.ts';
+import { ROLES } from '../src/content/roles.ts';
+import { SCOUT_LEVELS } from '../src/content/scouts.ts';
+import { STAT_IDS, STATS } from '../src/content/stats.ts';
+import { STYLES, type StyleDef } from '../src/content/styles.ts';
+import { pagesFor, Rng } from '../src/engine/index.ts';
+import { compact, percent } from '../src/narration/format.ts';
+
+const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
 
 describe('content tables', () => {
-  it('have role weights that add up to one', () => {
-    for (const role of Object.values(ROLES)) {
-      expect(ATTRIBUTES.reduce((sum, a) => sum + role.weights[a], 0)).toBeCloseTo(1, 9);
+  it('weigh positions so that Power adds up both ways: by player and by stat', () => {
+    const roles = Object.values(ROLES);
+    for (const role of roles) expect(sum(STAT_IDS.map((stat) => role.weights[stat]))).toBeCloseTo(1, 9);
+    for (const stat of STAT_IDS) expect(sum(roles.map((role) => role.weights[stat]))).toBeCloseTo(1, 9);
+  });
+
+  it('give every style one soft spot, one plan against it, and no free Power', () => {
+    for (const style of Object.values(STYLES) as StyleDef[]) {
+      expect(sum(Object.values(style.skew)), style.name).toBeCloseTo(0, 9);
+      if (!style.soft) continue;
+      const stats = style.soft === 'fight' ? (['attack', 'defense'] as const) : [style.soft];
+      for (const stat of stats) expect(style.skew[stat], style.name).toBeLessThan(-5);
+      expect(style.strong).not.toBe(style.soft);
+      // They never walk into their own weakness.
+      expect(PLANS[style.plan!].check).toBe(style.strong);
+    }
+    expect(new Set(PLAN_IDS.map((id) => PLANS[id].check))).toEqual(new Set(CHECKS));
+    expect(new Set(Object.values(STYLES).flatMap((s: StyleDef) => s.soft ?? []))).toEqual(new Set(CHECKS));
+  });
+
+  it('find better players, for more money and a longer wait, at every scouting level', () => {
+    expect(SCOUT_LEVELS[0].odds).toEqual([100, 0, 0, 0, 0]);
+    expect(SCOUT_LEVELS[1].odds).toEqual([85, 15, 0, 0, 0]);
+    expect(SCOUT_LEVELS[2].odds).toEqual([75, 20, 5, 0, 0]);
+    const average = (odds: readonly number[]) => sum(odds.map((share, i) => (share / 100) * RARITIES[i]!.power));
+    SCOUT_LEVELS.forEach((level, i) => {
+      expect(sum(level.odds)).toBeCloseTo(100, 9);
+      if (i === 0) return;
+      const before = SCOUT_LEVELS[i - 1]!;
+      expect(average(level.odds)).toBeGreaterThan(average(before.odds));
+      expect(level.cost).toBeGreaterThan(before.cost);
+      expect(level.minutes).toBeGreaterThan(before.minutes);
+    });
+    RARITIES.forEach((r, i) => i && expect(r.power).toBeGreaterThan(RARITIES[i - 1]!.power + 5));
+  });
+
+  it('pay for missions in steps that only go up', () => {
+    const missions = Object.values(MISSIONS) as MissionDef[];
+    expect(new Set(missions.map((m) => m.name)).size).toBe(missions.length);
+    for (const m of missions) {
+      expect(METRICS).toContain(m.metric);
+      if (m.steps.length > 1) expect(m.task).toMatch(/\{n\}|\{rarity\}/);
+      m.steps.forEach(([goal, clout], i) => {
+        expect(clout).toBeGreaterThan(0);
+        if (i > 0) expect(goal).toBeGreaterThan(m.steps[i - 1]![0]);
+      });
     }
   });
 
-  it('make better talent stronger, rarer, dearer and later', () => {
-    for (let i = 1; i < TIERS.length; i++) {
-      expect(TIERS[i]!.strength).toBeGreaterThan(TIERS[i - 1]!.strength);
-      expect(TIERS[i]!.odds).toBeLessThan(TIERS[i - 1]!.odds);
-      expect(TIERS[i]!.feeMinutes).toBeGreaterThan(TIERS[i - 1]!.feeMinutes);
-      expect(TIERS[i]!.unlockRank).toBeGreaterThanOrEqual(TIERS[i - 1]!.unlockRank);
-    }
+  it('have a gatekeeper for every league after the first, all with names of their own', () => {
+    expect(GATEKEEPERS).toHaveLength(LEAGUES.length - 1);
+    expect(new Set(GATEKEEPERS.map((g) => g.tag)).size).toBe(GATEKEEPERS.length);
+  });
+
+  it('have a page for every chapter, and a climb long enough to read them all', () => {
+    for (const chapter of CHAPTER_IDS) expect(PAGE_IDS.some((id) => PAGES[id].chapter === chapter)).toBe(true);
+    expect(pagesFor(null)).toBe(0);
+    expect(pagesFor(12)).toBe(2);
+    expect(pagesFor(NAMED_RANKS - 1)).toBe(PAGE_IDS.length);
   });
 
   it('name every rank once', () => {
@@ -31,9 +86,10 @@ describe('content tables', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('have facilities that get more expensive and maps with callouts', () => {
+  it('have facilities that get more expensive, maps with callouts and short stat names', () => {
     for (const f of Object.values(FACILITIES)) expect(f.costGrowth).toBeGreaterThan(1);
     for (const m of Object.values(MAPS)) expect(m.spots.length).toBeGreaterThanOrEqual(4);
+    for (const stat of STAT_IDS) expect(STATS[stat].short).toHaveLength(3);
   });
 });
 
@@ -45,16 +101,8 @@ describe('numbers on screen', () => {
     for (let n = 1; n < 1e36; n *= 1.37) expect(compact(n).length).toBeLessThanOrEqual(6);
   });
 
-  it('move with every press of Train, from the very first', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const state = newGame(seed);
-      for (let i = 0; i < 60; i++) {
-        state.cash = 1e9;
-        const before = power(squadPower(state));
-        run(state, { type: 'train', role: (['entry', 'sniper', 'support', 'lurker', 'captain'] as const)[i % 5]!, levels: 1 });
-        expect(power(squadPower(state))).not.toBe(before);
-      }
-    }
+  it('round chances to whole percents', () => {
+    expect([0, 0.004, 0.5, 0.996].map(percent)).toEqual(['0%', '0%', '50%', '100%']);
   });
 });
 
@@ -87,13 +135,22 @@ describe('invented names', () => {
   it('never produce a famous team, and always a usable tag', () => {
     const real = REAL_TEAMS.split('|').map(plain);
     const rng = new Rng(4);
-    for (let i = 0; i < 1_000; i++) {
-      const names = makeTeamNames(rng, rng.next(), 7);
+    for (let i = 0; i < 400; i++) {
+      const group = rng.int(1e9);
+      const polish = rng.next();
+      const names = Array.from({ length: 12 }, (_, nth) => makeTeamName(new Rng(group), polish, nth));
       for (const name of names) {
         expect(real).not.toContain(plain(name));
+        expect(name.length).toBeLessThanOrEqual(24);
         expect(makeTag(name)).toMatch(/^[A-Z]{2,4}$/);
       }
+      // Up to seven of them share a group, and no two of those share a word.
+      for (let at = 0; at + 7 <= names.length; at++) {
+        const words = names.slice(at, at + 7).flatMap((t) => t.split(/ (?=[^ ]+$)/));
+        expect(new Set(words).size).toBe(words.length);
+      }
     }
+    for (const gate of GATEKEEPERS) expect(real).not.toContain(plain(gate.name));
   });
 });
 

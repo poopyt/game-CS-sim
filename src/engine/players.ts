@@ -1,31 +1,38 @@
 import { BALANCE } from '../balance/config.ts';
 import { makeHandle, OUR_WORDS } from '../content/names.ts';
-import { ATTRIBUTES, ROLES, type Attributes, type RoleId } from '../content/roles.ts';
+import { rarity } from '../content/rarities.ts';
+import { ROLES, type RoleId } from '../content/roles.ts';
+import { eachStat, STAT_IDS, type StatId, type Stats } from '../content/stats.ts';
 import { roleRating } from './match.ts';
 import type { Rng } from './rng.ts';
 import type { Player } from './state.ts';
 
+/** How a stat usually compares with the Power of somebody in a position. */
+export function build(role: RoleId, stat: StatId): number {
+  const { weights } = ROLES[role];
+  let middle = 0;
+  for (const s of STAT_IDS) middle += weights[s] * weights[s];
+  return 1 + BALANCE.players.profile * (weights[stat] - middle);
+}
+
 /**
- * A random build for a role: the role's usual shape, nudged attribute by
- * attribute, then scaled so its rating in that role is exactly `quality`.
+ * Five stats for somebody of a given Power in their position: the usual build
+ * for the position, with a character of their own.
  */
-export function rollShape(rng: Rng, role: RoleId, quality: number): Attributes {
-  const shape = { ...ROLES[role].shape } as Attributes;
-  for (const a of ATTRIBUTES) shape[a] *= Math.exp(rng.bell() * BALANCE.strength.shapeSpread);
-  const scale = quality / roleRating(shape, role);
-  for (const a of ATTRIBUTES) shape[a] *= scale;
-  return shape;
+export function rollStats(rng: Rng, role: RoleId, power: number, variation = BALANCE.players.variation): Stats {
+  const raw = eachStat((stat) => power * build(role, stat) * (1 + variation * rng.bell()));
+  const off = power - roleRating(raw, role);
+  return eachStat((stat) => Math.max(1, Math.round(raw[stat] + off)));
 }
 
 /** Somebody new, whose name is not confused with anybody in `known`. */
-export function rollPlayer(rng: Rng, id: number, role: RoleId, tierIndex: number, known: readonly Player[]): Player {
-  const quality = Math.exp(rng.bell() * BALANCE.strength.talentSpread);
+export function rollPlayer(rng: Rng, id: number, role: RoleId, level: number, known: readonly Player[]): Player {
   return {
     id,
     handle: makeHandle(rng, OUR_WORDS, known.map((p) => p.handle)),
     role,
-    tier: tierIndex,
-    shape: rollShape(rng, role, quality),
+    rarity: level,
+    stats: rollStats(rng, role, rarity(level).power + rng.bell() * BALANCE.players.spread),
     matches: 0,
     kills: 0,
     deaths: 0,

@@ -1,25 +1,18 @@
 /**
- * Things you build at HQ. Adding a facility here is all it takes: the price,
- * the bonus, the save file and the HQ screen all read from this table.
+ * Things you build at the club. Adding one here is all it takes: the price, the
+ * effect, the save file and the screen all read from this table.
  */
-export const STATS = ['strength', 'sponsorIncome', 'prizeMoney', 'fanGain', 'scoutSpeed', 'scoutEye'] as const;
-export type StatId = (typeof STATS)[number];
-
-export const STAT_NAMES: Record<StatId, string> = {
-  strength: 'squad strength',
-  sponsorIncome: 'sponsor income',
-  prizeMoney: 'prize money',
-  fanGain: 'fans won',
-  scoutSpeed: 'scouting speed',
-  scoutEye: 'odds of finding talent',
-};
+export const BOOSTS = ['sponsorIncome', 'prizeMoney', 'fanGain', 'drillDiscount'] as const;
+export type BoostId = (typeof BOOSTS)[number];
 
 export interface FacilityDef {
   name: string;
   blurb: string;
-  stat: StatId;
-  /** Bonus added per level: 0.1 is +10% of the base amount each time. */
+  boost: BoostId;
+  /** Added per level: 0.1 is +10% of the base amount each time. */
   perLevel: number;
+  /** Levels there are to buy, if it ends somewhere. */
+  max?: number;
   baseCost: number;
   costGrowth: number;
   /** First ladder rank at which it can be built. */
@@ -30,56 +23,39 @@ export const FACILITIES = {
   partnerships: {
     name: 'Partnerships Desk',
     blurb: 'Someone finally answers the sponsor emails.',
-    stat: 'sponsorIncome',
+    boost: 'sponsorIncome',
     perLevel: 0.1,
-    baseCost: 60,
+    baseCost: 90,
     costGrowth: 1.16,
     unlockRank: 0,
   },
-  practice: {
-    name: 'Practice Room',
-    blurb: 'Five identical desks and a whiteboard.',
-    stat: 'strength',
-    perLevel: 0.02,
-    baseCost: 250,
-    costGrowth: 1.28,
-    unlockRank: 1,
-  },
   travel: {
     name: 'Tournament Office',
-    blurb: 'Handles visas, entry forms and arguing about prize splits.',
-    stat: 'prizeMoney',
+    blurb: 'Visas, entry forms and arguing about prize splits.',
+    boost: 'prizeMoney',
     perLevel: 0.1,
-    baseCost: 400,
+    baseCost: 200,
     costGrowth: 1.16,
-    unlockRank: 2,
+    unlockRank: 1,
   },
   studio: {
     name: 'Stream Studio',
     blurb: 'Two cameras, one ring light, a lot of personality.',
-    stat: 'fanGain',
+    boost: 'fanGain',
     perLevel: 0.1,
-    baseCost: 1_500,
+    baseCost: 900,
     costGrowth: 1.18,
-    unlockRank: 3,
+    unlockRank: 2,
   },
-  scouting: {
-    name: 'Scouting Network',
-    blurb: 'People who watch ranked games at 4 a.m. so you do not have to.',
-    stat: 'scoutSpeed',
-    perLevel: 0.05,
-    baseCost: 3_000,
-    costGrowth: 1.6,
-    unlockRank: 4,
-  },
-  analysts: {
-    name: 'Analyst Desk',
-    blurb: 'Spreadsheets that find the kid nobody else noticed.',
-    stat: 'scoutEye',
+  coaches: {
+    name: 'Coaching Staff',
+    blurb: 'Drills cost less when somebody plans them.',
+    boost: 'drillDiscount',
     perLevel: 0.02,
-    baseCost: 20_000,
-    costGrowth: 1.9,
-    unlockRank: 6,
+    max: 25,
+    baseCost: 2_500,
+    costGrowth: 1.45,
+    unlockRank: 3,
   },
 } as const satisfies Record<string, FacilityDef>;
 

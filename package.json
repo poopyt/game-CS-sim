@@ -1,6 +1,6 @@
 {
   "name": "eco-round",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A text-first idle esports manager. Nothing to buy.",
   "type": "module",
@@ -19,13 +19,15 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "preact-render-to-string": "^6.8.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/vt323": "^6.0.2",
+    "@fontsource/barlow": "^6.0.3",
+    "@fontsource/barlow-condensed": "^6.0.3",
     "preact": "^11.3.0"
   }
 }

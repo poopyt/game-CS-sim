@@ -1,16 +1,22 @@
 import { BALANCE } from '../balance/config.ts';
-import { leagueAt, NAMED_RANKS } from '../content/leagues.ts';
-import { makeHandle, makeTag, makeTeamNames, RIVAL_WORDS } from '../content/names.ts';
+import { GATEKEEPERS, type GatekeeperDef } from '../content/gatekeepers.ts';
+import { DIVISIONS, leagueAt, LEAGUES, NAMED_RANKS } from '../content/leagues.ts';
+import { MAP_IDS, type MapId } from '../content/maps.ts';
+import { makeHandle, makeTag, makeTeamName, RIVAL_WORDS } from '../content/names.ts';
+import { PLAN_IDS } from '../content/plans.ts';
+import { rarity, TOP_RARITY } from '../content/rarities.ts';
 import { ROLE_IDS } from '../content/roles.ts';
-import { logistic } from './curves.ts';
-import { sheetPower, type Fighter, type TeamSheet } from './match.ts';
-import { rollShape } from './players.ts';
+import { STAT_IDS } from '../content/stats.ts';
+import { STYLE_IDS, STYLES, type StyleDef, type StyleId } from '../content/styles.ts';
+import { sheetPower, TEAM_SIZE, type Fighter, type TeamSheet } from './match.ts';
+import { paperChance } from './odds.ts';
+import { rollStats } from './players.ts';
 import { mixSeed, Rng } from './rng.ts';
 import type { GameState, TableRow } from './state.ts';
 
 /**
  * The league around us. Opponents are never saved: everything about them is
- * regenerated from the career seed plus (era, rank, season, index).
+ * regenerated from the career seed plus the division and the season.
  */
 
 export function groupSize(rank: number): number {
@@ -23,21 +29,40 @@ export function emptyTable(rank: number): TableRow[] {
 
 /** Power of the middle team at a rank. The spine of the whole difficulty curve. */
 export function rankPower(rank: number): number {
-  return BALANCE.ladder.basePower * Math.pow(BALANCE.ladder.powerGrowth, rank);
+  const { base, step, bend } = BALANCE.ladder;
+  return base + step * Math.pow(rank, bend);
 }
 
 /**
- * Promotion needs a top finish AND at least the power of the weakest team up
- * there. Without this, a long absence gives an unlucky squad enough lottery
- * tickets to land in a league where it loses every match until you return.
+ * Promotion needs a top finish AND the strength to hold our own up there, with
+ * match-ups counted in. Without this, a long absence gives an unlucky squad
+ * enough lottery tickets to land in a league where it loses every match.
  */
 export function powerToEnter(rank: number): number {
-  return rankPower(rank) * BALANCE.ladder.weakest;
+  return Math.round(rankPower(rank) + BALANCE.ladder.ready);
 }
 
-function opponentSeed(state: GameState, index: number): number {
+// --- Rivals ----------------------------------------------------------------
+
+export interface Rival {
+  name: string;
+  tag: string;
+  style: StyleId;
+  power: number;
+  sheet: TeamSheet;
+}
+
+/**
+ * Which team holds a place in our group right now. Teams stay for a good while
+ * and leave one at a time, so a group is something to study and prepare for.
+ */
+function whoIsAt(state: GameState, index: number): { seed: number; nth: number } {
   const { rank, season } = state.league;
-  return mixSeed(state.seed, state.era.number, rank, season, index);
+  const places = groupSize(rank) - 1;
+  const stays = BALANCE.ladder.rivalStays;
+  const turnover = Math.floor((season + Math.round((index * stays) / places)) / stays);
+  const nth = index + turnover * places;
+  return { seed: mixSeed(state.seed, state.era.number, rank, nth), nth };
 }
 
 /**
@@ -48,37 +73,94 @@ export function opponentPower(state: GameState, index: number): number {
   const { weakest, strongest } = BALANCE.ladder;
   const last = groupSize(state.league.rank) - 2;
   const t = last > 0 ? index / last : 1;
-  const place = weakest * Math.pow(strongest / weakest, t);
-  const wobble = new Rng(opponentSeed(state, index)).range(0.97, 1.03);
-  return rankPower(state.league.rank) * place * wobble;
+  const wobble = new Rng(whoIsAt(state, index).seed).range(-2, 2);
+  return Math.round(rankPower(state.league.rank) + weakest + (strongest - weakest) * t + wobble);
 }
 
-function teamNames(state: GameState): string[] {
+export function opponent(state: GameState, index: number): Rival {
   const { rank } = state.league;
-  const rng = new Rng(opponentSeed(state, groupSize(rank)));
-  return makeTeamNames(rng, Math.min(1, rank / (NAMED_RANKS * 0.6)), groupSize(rank) - 1);
+  const { seed, nth } = whoIsAt(state, index);
+  const group = mixSeed(state.seed, state.era.number, rank);
+  const name = makeTeamName(new Rng(group), Math.min(1, rank / (NAMED_RANKS * 0.6)), nth);
+  // Steps of two through five styles: neighbours always differ, and a full group has all of them.
+  const style = STYLE_IDS[(group + nth * 2) % STYLE_IDS.length]!;
+  return rival(seed, { name, tag: makeTag(name), style }, opponentPower(state, index), 1);
 }
 
-export function opponentSheet(state: GameState, index: number): TeamSheet {
-  const seed = opponentSeed(state, index);
-  const name = teamNames(state)[index] as string;
+/** Number of the league a rank belongs to, from 0. */
+export function leagueIndex(rank: number): number {
+  return Math.min(LEAGUES.length - 1, Math.floor(rank / DIVISIONS));
+}
+
+export function gatekeeperDef(target: number): GatekeeperDef {
+  return GATEKEEPERS[leagueIndex(target) - 1] as GatekeeperDef;
+}
+
+/** The team to beat before a new league lets us in. The same one in every era. */
+export function gatekeeper(state: GameState, target: number): Rival {
+  const gate = leagueIndex(target);
+  const power = Math.round(rankPower(gate * DIVISIONS) + BALANCE.ladder.gatekeeper);
+  return rival(mixSeed(state.seed, 909, gate), gatekeeperDef(target), power, BALANCE.ladder.gatekeeperSkew);
+}
+
+function rival(seed: number, id: { name: string; tag: string; style: StyleId }, power: number, extreme: number): Rival {
   // Skill and names roll separate dice, so new words never change old results.
   const skill = new Rng(mixSeed(seed, 1));
   const naming = new Rng(mixSeed(seed, 2));
+  const style: StyleDef = STYLES[id.style];
+  const each = power / TEAM_SIZE;
+  // Past the best talent there is, the rest is training, and that has no shape.
+  const talent = Math.min(each, rarity(TOP_RARITY).power);
   const fighters: Fighter[] = [];
   for (const role of ROLE_IDS) {
     const handle = makeHandle(naming, RIVAL_WORDS, fighters.map((f) => f.handle));
-    fighters.push({ handle, role, ...rollShape(skill, role, Math.exp(skill.bell() * 0.12)) });
+    const quality = talent + skill.bell() * BALANCE.players.spread;
+    const stats = rollStats(skill, role, quality, BALANCE.ladder.rivalVariation);
+    for (const stat of STAT_IDS) stats[stat] += extreme * style.skew[stat];
+    fighters.push({ handle, role, stats });
   }
-  const sheet: TeamSheet = { name, tag: makeTag(name), fighters };
-  const scale = opponentPower(state, index) / sheetPower(sheet);
-  for (const f of fighters) {
-    f.aim *= scale;
-    f.sense *= scale;
-    f.utility *= scale;
-    f.nerve *= scale;
+  const plan = style.plan ?? skill.pick(PLAN_IDS);
+  const sheet: TeamSheet = { name: id.name, tag: id.tag, plan, tempo: false, fighters };
+  const off = (power - sheetPower(sheet)) / TEAM_SIZE;
+  for (const f of fighters) for (const stat of STAT_IDS) f.stats[stat] += off;
+  return { name: id.name, tag: id.tag, style: id.style, power, sheet };
+}
+
+// --- Fixtures --------------------------------------------------------------
+
+export interface Fixture {
+  /** Index in this season's group, or null in a play-off. */
+  opponent: number | null;
+  rival: Rival;
+  map: MapId;
+  seed: number;
+}
+
+/**
+ * The next match to kick off. Null while it still depends on a result: nobody
+ * knows who comes after the last match of a season.
+ */
+export function nextFixture(state: GameState): Fixture | null {
+  const { league, match } = state;
+  if (league.playoff) {
+    const game = league.playoff.won + league.playoff.lost;
+    if (!match) return playoffGame(state, game);
+    // After the first game there is always a second one. After that, who knows.
+    return game === 0 ? playoffGame(state, 1) : null;
   }
-  return sheet;
+  const index = league.played + (match ? 1 : 0);
+  if (index >= groupSize(league.rank) - 1) return null;
+  const seed = mixSeed(state.seed, 5, state.era.number, league.season, index);
+  return { opponent: index, rival: opponent(state, index), map: mapFor(seed), seed };
+}
+
+function playoffGame(state: GameState, game: number): Fixture {
+  const seed = mixSeed(state.seed, 6, state.era.number, state.league.season, game);
+  return { opponent: null, rival: gatekeeper(state, state.league.playoff!.target), map: mapFor(seed), seed };
+}
+
+function mapFor(seed: number): MapId {
+  return new Rng(mixSeed(seed, 1)).pick(MAP_IDS);
 }
 
 /**
@@ -105,19 +187,12 @@ export function record(table: TableRow[], winner: number, loser: number, diff: n
   l.diff -= diff;
 }
 
-/** How steeply a power edge turns into winning a whole match. Fitted to playMatch. */
-const MATCH_SHARPNESS = 6.3;
-
-export function winChance(power: number, against: number): number {
-  return logistic(MATCH_SHARPNESS * Math.log(power / against));
-}
-
 /** Results for the matches we are not in: one roll instead of a full simulation. */
 export function playOtherMatches(state: GameState, matchday: number, rng: Rng): void {
   const { table, rank } = state.league;
   for (const [a, b] of fixtures(groupSize(rank), matchday)) {
     if (a === 0 || b === 0) continue;
-    const edge = winChance(opponentPower(state, a - 1), opponentPower(state, b - 1));
+    const edge = paperChance(opponentPower(state, a - 1), opponentPower(state, b - 1));
     const aWins = rng.chance(edge);
     const margin = 4 + 5 * Math.abs(edge - 0.5) + 2.5 * rng.bell();
     const diff = Math.max(2, Math.min(13, Math.round(margin)));

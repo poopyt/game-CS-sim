@@ -1,5 +1,7 @@
 import { MAPS, type MapId } from '../content/maps.ts';
-import { mixSeed, Rng, type Kill, type Round, type TeamSheet } from '../engine/index.ts';
+import { PLANS } from '../content/plans.ts';
+import { STAT_IDS, STATS, type StatId } from '../content/stats.ts';
+import { mixSeed, Rng, type Kill, type MatchResult, type Round, type TeamSheet } from '../engine/index.ts';
 
 /**
  * Turns what the simulator recorded into words. It only reads the match log, so
@@ -12,6 +14,8 @@ export interface Line {
   text: string;
   /** Whose good news this is, from the home team's side. */
   side: 'us' | 'them' | 'neutral';
+  /** The stat that decided it, if it was a duel. */
+  check: StatId | null;
 }
 
 export interface RoundStory {
@@ -27,36 +31,48 @@ export interface Told {
   seed: number;
 }
 
-/** {k} is the killer, {v} the victim, {s} a spot on the map. */
-const OPENING = [
-  '{k} opens on {v} at {s}',
-  'First blood: {k} over {v}',
-  '{k} catches {v} peeking',
-  '{v} walks into {k} at {s}',
-  '{k} lands the first shot on {v}',
-];
+/** {k} is the killer, {v} the victim, {s} a spot on the map. What is said depends on the stat that won it. */
+const KILL: Record<StatId, readonly string[]> = {
+  attack: [
+    '{k} out-aims {v} at {s}',
+    '{k} takes {s} off {v}',
+    '{k} pushes {s}, {v} is down',
+    '{k} walks right over {v}',
+    '{k} clears {s}. That was {v}',
+  ],
+  defense: [
+    '{k} holds {s}, {v} falls',
+    '{v} swings, {k} was waiting',
+    '{v} walks into {k} at {s}',
+    '{k} shuts the door on {v}',
+    'No way past {k} for {v}',
+  ],
+  reaction: [
+    '{k} shoots first, {v} drops',
+    '{k} is faster than {v}',
+    '{v} blinks. {k} does not',
+    '{k} snaps onto {v} at {s}',
+    '{v} never saw {k}',
+  ],
+  tactics: [
+    '{k} gets {v} through the smoke',
+    '{k} flanks {v} at {s}',
+    'Good call: {k} was already behind {v}',
+    '{v} rotates straight into {k}',
+    'A flash at {s}, and {k} has {v}',
+  ],
+  nerve: [
+    '{k} waits, {v} does not',
+    '{k} keeps calm and drops {v}',
+    '{v} panics, {k} does not',
+    '{k} lets {v} come closer. Mistake',
+    'Ice cold: {k} on {v}',
+  ],
+};
 
-const KILL = [
-  '{k} drops {v}',
-  '{k} finds {v}',
-  '{k} out-aims {v}',
-  '{k} clears {s}, {v} down',
-  '{k} gets {v} through the smoke',
-  '{v} never saw {k}',
-  '{k} takes {s} off {v}',
-  '{k} wins the duel with {v}',
-  '{v} swings, {k} was waiting',
-];
+const OPENING = ['{k} opens on {v} at {s}', 'First blood: {k} over {v}', '{k} lands the first shot on {v}'];
 
 const TRADE = ['{k} trades it back on {v}', '{k} gets revenge on {v}', 'Instant answer: {k} on {v}'];
-
-const HOLD = [
-  '{k} holds the charge, {v} falls',
-  '{k} picks {v} off from {s}',
-  '{v} gets close. {k} says no',
-];
-
-const RETAKE = ['{k} breaks in, {v} is gone', '{k} retakes {s} from {v}', '{k} clears {v} off the charge'];
 
 const PLANT = ['Charge is down near {s}', 'Planted by {s}. Clock is ticking', 'It goes down at {s}'];
 
@@ -77,13 +93,14 @@ export function tellRound(match: Told, round: Round, index: number): RoundStory 
     rng.pick(templates).replace('{k}', k).replace('{v}', v).replace('{s}', rng.pick(spots));
 
   const lines: Line[] = [];
-  const plant = () => lines.push({ text: say(PLANT), side: sideOf(round.attackers) });
+  const plant = () => lines.push({ text: say(PLANT), side: sideOf(round.attackers), check: null });
 
   round.kills.forEach((kill, i) => {
     if (round.plantedAfter === i) plant();
     const killer = name(kill.team, kill.killer);
     const victim = name(kill.team === 0 ? 1 : 0, kill.victim);
-    lines.push({ text: say(templatesFor(kill, i, round), killer, victim), side: sideOf(kill.team) });
+    const templates = templatesFor(kill, i, rng);
+    lines.push({ text: say(templates, killer, victim), side: sideOf(kill.team), check: kill.check });
   });
   if (round.plantedAfter === round.kills.length) plant();
 
@@ -91,11 +108,11 @@ export function tellRound(match: Told, round: Round, index: number): RoundStory 
   return { lines, summary: hero ? name(round.winner, hero.fighter) + ' ' + hero.feat : ENDINGS[round.end] };
 }
 
-function templatesFor(kill: Kill, index: number, round: Round): readonly string[] {
-  if (index === 0) return OPENING;
-  if (kill.trade) return TRADE;
-  if (kill.afterPlant) return kill.team === round.attackers ? HOLD : RETAKE;
-  return KILL;
+/** Mostly how it was won. Openings and trades get a line of their own now and then. */
+function templatesFor(kill: Kill, index: number, rng: Rng): readonly string[] {
+  if (index === 0 && rng.chance(0.4)) return OPENING;
+  if (kill.trade && rng.chance(0.5)) return TRADE;
+  return KILL[kill.check];
 }
 
 /** The winner's standout moment: a clutch first, then the biggest haul of kills. */
@@ -110,4 +127,22 @@ function heroOf(round: Round): { fighter: number; feat: string } | null {
   if (best >= 3) return { fighter: haul.indexOf(best), feat: 'gets ' + best };
   if (round.clutch) return { fighter: round.clutch.fighter, feat: 'wins the last duel' };
   return null;
+}
+
+/** Where a match was won and where it was lost: the one thing to take into the next. */
+export function tellChecks(checks: MatchResult['checks']): string {
+  const lead = (stat: StatId) => checks[stat][0] - checks[stat][1];
+  const sorted = [...STAT_IDS].sort((a, b) => lead(b) - lead(a));
+  const best = sorted[0]!;
+  const worst = sorted.at(-1)!;
+  const score = (stat: StatId) => STATS[stat].name + ' ' + checks[stat].join('-');
+  const parts = [];
+  if (lead(best) > 0) parts.push('Strongest in ' + score(best) + '.');
+  if (lead(worst) < 0) parts.push('Weakest in ' + score(worst) + '.');
+  return parts.join(' ') || 'Level in every department.';
+}
+
+/** "Reaction", or "Attack and Defense" for a straight fight. */
+export function checkName(check: (typeof PLANS)[keyof typeof PLANS]['check']): string {
+  return check === 'fight' ? STATS.attack.name + ' and ' + STATS.defense.name : STATS[check].name;
 }

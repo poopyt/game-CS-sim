@@ -84,7 +84,7 @@ class Device {
 }
 
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-const levels = (client: Client) => client.state.training.entry;
+const levels = (client: Client) => client.state.drills.attack;
 
 describe('the client', () => {
   it('saves nothing until the team has a name', async () => {
@@ -183,7 +183,7 @@ describe('two tabs of one browser', () => {
     const second = await storage.open(2);
     expect(first.client.taken).toBe(true);
     expect(second.client.taken).toBe(false);
-    second.as(() => second.client.send({ type: 'train', role: 'entry', levels: 1 }));
+    second.as(() => second.client.send({ type: 'drill', stat: 'attack', levels: 1 }));
     first.as(() => first.client.save(Date.now()));
 
     const again = await storage.open(1);
@@ -211,7 +211,7 @@ describe('a career kept on claude.ai', () => {
     expect(phone.client.fresh).toBe(true);
     expect(store.writes).toBe(0);
     phone.client.begin('Pigeons', 'PLP');
-    phone.client.send({ type: 'train', role: 'entry', levels: 2 });
+    phone.client.send({ type: 'drill', stat: 'attack', levels: 2 });
     await pass(3000);
     phone.sleep();
 
@@ -233,7 +233,7 @@ describe('a career kept on claude.ai', () => {
     await pass(10 * MINUTE);
     const laptop = await new Device(store).open();
     laptop.client.dismissAway();
-    laptop.client.send({ type: 'trainEvenly' });
+    laptop.client.send({ type: 'drillEvenly' });
     await pass(3000);
     laptop.sleep();
     const trained = levels(laptop.client);
@@ -261,13 +261,13 @@ describe('a career kept on claude.ai', () => {
     const { writes } = store;
     phone.client.state.cash = 1e6;
     for (let i = 0; i < 40; i++) {
-      phone.client.send({ type: 'train', role: 'entry', levels: 1 });
+      phone.client.send({ type: 'drill', stat: 'attack', levels: 1 });
       await pass(50);
     }
     await pass(3000);
     expect(store.writes - writes).toBeLessThanOrEqual(3);
     const stored = JSON.parse(store.body!.save as string);
-    expect(stored.state.training.entry).toBe(levels(phone.client));
+    expect(stored.state.drills.attack).toBe(levels(phone.client));
   });
 
   it('says when saving fails, and recovers by itself', async () => {
@@ -276,7 +276,7 @@ describe('a career kept on claude.ai', () => {
     phone.client.begin('Pigeons', 'PLP');
     await pass(5000);
     store.down = true;
-    phone.client.send({ type: 'train', role: 'entry', levels: 1 });
+    phone.client.send({ type: 'drill', stat: 'attack', levels: 1 });
     await pass(1000);
     expect(phone.client.unsaved).toBe(false);
     await pass(10_000);
@@ -285,7 +285,7 @@ describe('a career kept on claude.ai', () => {
     await pass(6000);
     expect(phone.client.unsaved).toBe(false);
     const stored = JSON.parse(store.body!.save as string);
-    expect(stored.state.training.entry).toBe(levels(phone.client));
+    expect(stored.state.drills.attack).toBe(levels(phone.client));
   });
 
   it('refuses to guess from a copy the store has not confirmed', async () => {

@@ -32,11 +32,6 @@ export function buySteps(
   return { levels, cost };
 }
 
-/** A bonus that jumps by `mult` every `every` levels. */
-export function milestones(level: number, every: number, mult: number): number {
-  return Math.pow(mult, Math.floor(level / every));
-}
-
 /** Rises towards `max`, reaching half of it at `half`. */
 export function saturate(x: number, max: number, half: number): number {
   return (max * x) / (x + half);
@@ -44,4 +39,8 @@ export function saturate(x: number, max: number, half: number): number {
 
 export function logistic(x: number): number {
   return 1 / (1 + Math.exp(-x));
+}
+
+export function clamp(x: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, x));
 }
