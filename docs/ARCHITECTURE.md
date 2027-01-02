@@ -42,7 +42,7 @@ Everything under the UI compiles without browser or Node types (`tsconfig.engine
 
 ## A match
 
-`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every 3, 6 or 12 seconds, whichever speed is set. So closing the game half-way through cannot change a result.
+`startMatch()` settles the whole match at kick-off and saves the score, the stat lines and the seed. The screen rebuilds the full round-by-round log from that seed and reveals a round every 4, 8 or 16 seconds, whichever speed is set. So closing the game half-way through cannot change a result.
 
 Every duel in the log says which stat it checked and who won it. The commentary, the tally under it and the missions all read that.
 
@@ -62,7 +62,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 | A step of the tutorial | One row in `content/tutorial.ts`: its text, what it opens and what it waits for. If it waits for something new or shows numbers, a case in `engine/tutorial.ts`. The part of the page it is about gets `part()` or `turn()` from `ui/guide.tsx`. |
 | A system that runs on its own clock | A file in `engine`, its state in `state.ts`, and its next due time in `advance()`. |
 | A new kind of news | `GameEvent` in `engine/events.ts`, and its wording in `ui/client.ts`. Events are for feeds; the engine never reads them back. |
-| A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. A test compares the two. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. The same goes for how strong opponents are, such as `ladder.step`. |
+| A change to the match rules | `engine/match.ts`, and the same in `odds.ts`. A test compares the two. Bump `SIM_VERSION`, so a match saved half-way is replayed instead of misreported. The same goes for how strong opponents are, such as `ladder.step`, and for how long a round takes. |
 | A change to the save | Bump `SAVE_VERSION` in `engine/save.ts` and add the step to `MIGRATIONS` in `migrate.ts`, with an old save in `tests/fixtures`. |
 
 After anything that touches strength, income, prices or time, run `npm run balance` and read [SCALING.md](SCALING.md).

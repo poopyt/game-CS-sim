@@ -2,7 +2,7 @@
 
 ## The game
 
-You run a five-player squad for a made-up shooter called Breachline. They play a league match about every 70 seconds, around the clock, whether you are watching or not. (Slower if you like: Settings has three speeds.) Winning takes the right five in the right positions, and a game plan for every kind of opponent. You scout players from Common to Legendary, climb 30 divisions from Back-Room LAN III to World League I, and start a new era each time a new version of Breachline ships.
+You run a five-player squad for a made-up shooter called Breachline. They play a league match about every 90 seconds, around the clock, whether you are watching or not. (Slower if you like: Settings has three speeds.) Winning takes the right five in the right positions, and a game plan for every kind of opponent. You scout players from Common to Legendary, climb 30 divisions from Back-Room LAN III to World League I, and start a new era each time a new version of Breachline ships.
 
 It is the same kind of game as the shooter managers on the app stores, with its own names, teams, maps, portraits and numbers. The layout takes its cues from screenshots of the one that inspired it: the match on top, five positions in a pentagon, the bench as cards below, a report full of scouted players.
 
@@ -16,7 +16,7 @@ These are design rules. A feature that breaks one gets changed.
 4. No packs. A report shows who the scouts found, every stat and the price before you sign anyone. The odds per rarity are on the screen.
 5. A missed day costs nothing. The daily login picks up where it was, and nobody is ever relegated.
 6. Time away counts. Matches, scouting and building run at full speed for two days, then at a quarter, for up to two weeks. Money comes in at half speed while the game is closed.
-7. Living in the app is not a shortcut. Simulated players who open it 21, 6 and 3 times a day reach the top division in about 21, 28 and 37 days.
+7. Living in the app is not a shortcut. Simulated players who open it 21, 6 and 3 times a day reach the top division in about 20, 28 and 36 days.
 
 ## What works now
 
@@ -98,5 +98,5 @@ The first four make the squad stronger or richer, which would shorten the climb.
 
 1. **How long should the climb take?** About a month now. One number moves it: `ladder.step`.
 2. **Is a quarter off enough for playing out of position?** You suggested 30%. A flat number makes every swap equally bad, so most of the loss now comes from the player's own stats. `players.offPosition` is the flat part.
-3. **Does half the money while away feel right?** The climb is tuned around it. With full pay it would take about two weeks instead of four, and the ladder would have to be raised again.
+3. **Does half the money while away feel right?** The climb is tuned around it. With full pay it would take about two and a half weeks instead of four, and the ladder would have to be raised again.
 4. **The name.** Eco Round is a working title.

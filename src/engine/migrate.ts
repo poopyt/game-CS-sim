@@ -110,11 +110,12 @@ function toVersion2(old: Version1): GameState {
 
 /**
  * Version 2 knew one speed and had no tutorial. Everything played so far went
- * at the normal speed, and a career that is under way needs no lessons.
+ * at the normal speed, with six seconds between matches, and a career that is
+ * under way needs no lessons.
  */
 function toVersion3(old: any): GameState {
   const { match, league, nextMatchAt } = old;
-  const breakBegan = (match ? match.startedAt : nextMatchAt) - BALANCE.time.breakBeats;
+  const breakBegan = (match ? match.startedAt : nextMatchAt) - 6;
   return {
     ...old,
     tutorial: null,

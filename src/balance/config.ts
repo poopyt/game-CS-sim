@@ -9,9 +9,13 @@
 export const BALANCE = {
   /** One beat is one second of game time. Nothing happens between beats. */
   time: {
-    beatsPerRound: 3,
+    /**
+     * At the normal speed. Prizes, fans and experience come by the match, so
+     * whoever makes matches longer raises those as well, or the climb slows down.
+     */
+    beatsPerRound: 4,
     /** Breather between matches. */
-    breakBeats: 6,
+    breakBeats: 8,
     /** While the game is closed, all money comes in at this rate. Matches and building go on as normal. */
     awayPay: 0.5,
     /** Time away counts in full up to this long... */
@@ -35,7 +39,7 @@ export const BALANCE = {
     variation: 0.18,
     /** Playing for you adds up to this much to every stat, half of it by `experienceHalf` matches. */
     experienceMax: 8,
-    experienceHalf: 400,
+    experienceHalf: 300,
     /** Share of every stat lost out of position, until the club has the Flex drills page. */
     offPosition: 0.1,
   },
@@ -86,16 +90,16 @@ export const BALANCE = {
     base: 2,
     perRank: 1.3,
     /** Prizes, in seconds of base income. */
-    win: 200,
-    loss: 30,
+    win: 267,
+    loss: 40,
     /** Season payout by finishing place, in seconds of base income. */
-    places: [600, 360, 220, 140, 100, 70, 50, 30],
+    places: [800, 480, 290, 190, 130, 90, 70, 40],
   },
 
   /** Fans turn into sponsor money, with diminishing returns. */
   fans: {
-    win: 12,
-    loss: 3,
+    win: 16,
+    loss: 4,
     perRank: 1.22,
     /** Sponsor income is multiplied by (1 + fans / scale) ^ power. */
     scale: 100,

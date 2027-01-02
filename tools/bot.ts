@@ -312,7 +312,7 @@ function facilityOption(state: GameState, id: FacilityId): Option {
   const level = facilityLevel(state, id);
   const after = upgraded(state, id, 1);
   const gain = (of: (s: GameState) => number) => of(after) - of(state);
-  const perMatch = 72;
+  const perMatch = 96;
   const income =
     gain(sponsorRate) +
     gain((s) => (matchPrize(s, true) * 0.6) / perMatch) +
