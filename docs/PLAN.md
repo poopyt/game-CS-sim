@@ -16,7 +16,7 @@ These are design rules. A feature that breaks one gets changed.
 4. No packs. A report shows who the scouts found, every stat and the price before you sign anyone. The odds per rarity are on the screen.
 5. A missed day costs nothing. The daily login picks up where it was, and nobody is ever relegated.
 6. Time away counts. Matches, scouting and building run at full speed for two days, then at a quarter, for up to two weeks. Money comes in at half speed while the game is closed.
-7. Living in the app is not a shortcut. Simulated players who open it 21, 6 and 3 times a day reach the top division in about 21, 28 and 37 days.
+7. Living in the app is not a shortcut. Simulated players who open it 21, 6 and 3 times a day reach the top division in about 22, 28 and 34 days.
 
 ## What works now
 
@@ -26,6 +26,7 @@ These are design rules. A feature that breaks one gets changed.
 | Out of position | Costs what the wrong stats cost, plus a tenth. That is 25% on average, from 11% for a Sniper at Entry to 38% for a Captain at Entry. A player can learn a second position. |
 | Matches | Every duel checks one stat of ours against theirs. Everyone has better and worse days, and you only see those afterwards. The commentary says which stat decided what. |
 | Game plans | Four plans, one standing order per style of opponent. Each style is soft somewhere. |
+| Player upgrades | From Continental League III on, for good: four habits (Touching grass, Focus, Endurance, Aim routine) with five levels each, bought for one player at a time. All twenty make them about a third better, a good tenth above a new player of the next rarity. They stay with the player, into a new era too, and are gone when the player is sold. |
 | League | 30 named divisions, then an endless ladder. Going up takes a top-two finish and enough Power, and every new league has a gatekeeper to beat in a best of three. |
 | Scouts | Reports of 10 to 20 players every ten minutes. Ten scouting levels, from all Commons to 5% Legendary, each with a price and a building time. |
 | Goals | 23 missions, a checkpoint for every division, a daily login. |

@@ -1,3 +1,4 @@
+import { BALANCE } from '../balance/config.ts';
 import { leagueAt, rankName } from '../content/leagues.ts';
 import { PAGES } from '../content/pages.ts';
 import type { PlanId } from '../content/plans.ts';
@@ -354,7 +355,10 @@ export class Client {
           return;
         }
         const { blurb } = leagueAt(event.to);
-        this.headline = { title: 'Welcome to the ' + leagueAt(event.to).name, text: blurb, tone: 'good' };
+        const { unlockRank } = BALANCE.habits;
+        const opened = event.from < unlockRank && event.to >= unlockRank && state.career.bestRank === event.to;
+        const news = opened ? ' Player upgrades are open: see the Squad page.' : '';
+        this.headline = { title: 'Welcome to the ' + leagueAt(event.to).name, text: blurb + news, tone: 'good' };
         return;
       }
       case 'scouts':

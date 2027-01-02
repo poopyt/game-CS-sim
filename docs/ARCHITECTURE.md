@@ -53,6 +53,7 @@ Only differences between two teams matter, so a match behaves the same at 200 Te
 | To add | Change |
 | --- | --- |
 | A club upgrade | One row in `content/facilities.ts`, and an icon with the same id in `ui/icons.tsx`. It has to be felt the second it is bought, and a test checks that it is. |
+| A player upgrade | One row in `content/habits.ts`, and an icon with the same id in `ui/icons.tsx`. Together they have to add the same to every stat, and a test checks that and what a finished player is worth. |
 | A mission | One row in `content/missions.ts`. If it counts something new: an entry in `METRICS`, its case in `goals.ts`, and a number in `career`, which changes the save. |
 | A page in the playbook | One row in `content/pages.ts`, and `knows(state, 'id')` where it makes a difference. |
 | A style of opponent | One row in `content/styles.ts`. Its points have to add up to 0. Careers that exist need a standing order for it, which changes the save. |

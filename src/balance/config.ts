@@ -40,6 +40,17 @@ export const BALANCE = {
     offPosition: 0.1,
   },
 
+  /** Player upgrades. What each habit does is in content/habits.ts. */
+  habits: {
+    /** Open for good once the club has reached this rank in any era. */
+    unlockRank: 18,
+    /** Levels of each habit. */
+    levels: 5,
+    /** The same for every player, habit and era: the first level, and how much dearer each next one of that habit gets. */
+    baseCost: 20e6,
+    costGrowth: 6,
+  },
+
   match: {
     /** Everyone has better and worse days: points on every stat, typically and at most. */
     form: 3,
@@ -61,6 +72,9 @@ export const BALANCE = {
     base: 184,
     step: 29.1,
     bend: 0.9,
+    /** From where player upgrades open, teams have them too: this much more per rank, and at most this much. */
+    habits: 6,
+    habitsMax: 140,
     /** Weakest and strongest team in a group, relative to the middle. */
     weakest: -16,
     strongest: 14,

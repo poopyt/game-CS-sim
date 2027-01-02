@@ -54,6 +54,21 @@ const DRAWN = {
   travel: <path d="M5 8h14v11H5zM9 8V5h6v3M9 8v11M15 8v11" />,
   studio: <path d="M3.5 7h11v10h-11zM14.5 11l6-3.5v9L14.5 13" />,
   coaches: <path d="M4 5h16v10H4zM9 20l3-5 3 5M8 12l2.5-3 2 1.5L16 8" />,
+  grass: <path d="M3 20h18M6 20c0-5-1-8-3-10M10 20c0-7 0-11-1-15M14 20c0-6 1-9 3-12M18 20c0-4 1-6 3-7" />,
+  focus: (
+    <>
+      <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </>
+  ),
+  endurance: <path d="M12 20 4.5 12.5a4.6 4.6 0 0 1 7.5-5 4.6 4.6 0 0 1 7.5 5zM7 12.5h3l1.5-2.5 2 4 1-1.5H17" />,
+  aim: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="0.5" />
+    </>
+  ),
   lock: <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />,
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,

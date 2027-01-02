@@ -7,12 +7,14 @@ import {
   advance,
   matchPrize,
   newGame,
+  habitLevels,
   rankPower,
   readSave,
   run,
   SaveError,
   SAVE_VERSION,
   squadPower,
+  starter,
   writeSave,
   type GameEvent,
 } from '../../src/engine/index.ts';
@@ -133,5 +135,33 @@ describe('careers from version 2', () => {
 
     expect(() => advance(state, 6 * HOUR)).not.toThrow();
     expect(JSON.parse(writeSave(state, 0)).version).toBe(SAVE_VERSION);
+  });
+});
+
+describe('careers from version 3', () => {
+  const load = (name: string) => {
+    const text = readFileSync(new URL(`../fixtures/v3-${name}.json`, import.meta.url), 'utf8');
+    return { old: JSON.parse(text).state, state: readSave(text).state };
+  };
+
+  it('carry on below the ranks that got harder as if nothing had changed', () => {
+    const { old, state } = load('day1');
+    expect(state).toEqual({ ...old, match: null, nextMatchAt: old.beat });
+    expect(() => advance(state, 6 * HOUR)).not.toThrow();
+  });
+
+  it('get the upgrades it takes to keep up further on, and not many more', () => {
+    const { old, state } = load('day14');
+    const { rank } = old.league;
+    expect(rank).toBe(24);
+    expect(state).toMatchObject({ cash: old.cash, drills: old.drills, lineup: old.lineup, league: old.league });
+    const harder = rankPower(rank) - (BALANCE.ladder.base + BALANCE.ladder.step * rank ** BALANCE.ladder.bend);
+    expect(harder).toBeCloseTo(6 * BALANCE.ladder.habits, 9);
+    const without = { ...state, players: state.players.map((p) => ({ ...p, habits: undefined })) };
+    const gained = squadPower(state) - squadPower(without);
+    expect(gained).toBeGreaterThanOrEqual(harder);
+    expect(gained).toBeLessThan(harder + 5);
+    for (const role of ROLE_IDS) expect(habitLevels(starter(state, role))).toBeGreaterThan(0);
+    expect(() => advance(state, 6 * HOUR)).not.toThrow();
   });
 });

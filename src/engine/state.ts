@@ -1,4 +1,5 @@
 import type { FacilityId } from '../content/facilities.ts';
+import type { HabitId } from '../content/habits.ts';
 import type { MapId } from '../content/maps.ts';
 import type { MissionId } from '../content/missions.ts';
 import type { PageId } from '../content/pages.ts';
@@ -119,8 +120,10 @@ export interface Player {
   /** A second position they have been taught, where nothing is lost either. */
   second?: RoleId;
   rarity: number;
-  /** As signed. Experience comes on top. */
+  /** As signed. Upgrades and experience come on top. */
   stats: Stats;
+  /** Levels of the upgrades bought for them, if any. */
+  habits?: Partial<Record<HabitId, number>>;
   matches: number;
   kills: number;
   deaths: number;
