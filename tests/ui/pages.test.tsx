@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import type { VNode } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
+import { FACILITIES } from '../../src/content/facilities.ts';
 import { PAGE_IDS } from '../../src/content/pages.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
-import { advance, newGame, readSave, Rng, rosterMax, run, writeSave, type GameState } from '../../src/engine/index.ts';
+import { advance, newGame, readSave, Rng, rosterMax, run, sponsorRate, writeSave, type GameState } from '../../src/engine/index.ts';
 import { rollPlayer } from '../../src/engine/players.ts';
+import { rate } from '../../src/narration/format.ts';
 import { Game } from '../../src/ui/app.tsx';
 import { Client } from '../../src/ui/client.ts';
 import { Broken, Elsewhere, Unreachable, Welcome, WhileAway } from '../../src/ui/cover.tsx';
@@ -98,6 +100,23 @@ describe('pages', () => {
     const html = check(<Game client={client} now={NOW} page="squad" />);
     for (const { handle } of client.state.players) expect(html).toContain(handle);
     expect(html.match(/class="spot /g)).toHaveLength(5);
+  });
+
+  it.each(['partnerships', 'studio'] as const)('say what the next level of the %s upgrade adds to the cash per second on top', (facility) => {
+    const state = clubAt(22, 5);
+    state.facilities = { partnerships: 81, travel: 72, studio: 54, coaches: 25 };
+    state.cash = 1e12;
+    const client = open(state);
+    const html = () => check(<Game client={client} now={NOW} page="home" />);
+    const before = sponsorRate(client.state);
+    expect(html()).toContain(`<span>+${rate(before)}/s</span>`);
+
+    const note = html().split(FACILITIES[facility].name)[1]!;
+    client.send({ type: 'build', facility, levels: 1 });
+    const after = sponsorRate(client.state);
+    expect(note).toContain(`+${rate(after - before)} cash per second`);
+    expect(rate(after)).not.toBe(rate(before));
+    expect(html()).toContain(`<span>+${rate(after)}/s</span>`);
   });
 
   it('offer no way to pay for anything', () => {

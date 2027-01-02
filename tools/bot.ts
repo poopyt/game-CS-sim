@@ -1,4 +1,4 @@
-import { FACILITIES, FACILITY_IDS, type FacilityDef, type FacilityId } from '../src/content/facilities.ts';
+import { FACILITY_IDS, type FacilityId } from '../src/content/facilities.ts';
 import { MISSION_IDS } from '../src/content/missions.ts';
 import { PAGE_IDS, type PageId } from '../src/content/pages.ts';
 import { ROLE_IDS } from '../src/content/roles.ts';
@@ -13,7 +13,6 @@ import {
   coreSlots,
   drillPower,
   drillPrice,
-  facilityBonus,
   facilityLevel,
   facilityMax,
   facilityPrice,
@@ -34,6 +33,8 @@ import {
   sponsorRate,
   squadPower,
   starter,
+  totalBonus,
+  upgraded,
   type GameState,
   type Player,
 } from '../src/engine/index.ts';
@@ -308,16 +309,15 @@ function listOptions(state: GameState): Option[] {
 }
 
 function facilityOption(state: GameState, id: FacilityId): Option {
-  const def: FacilityDef = FACILITIES[id];
   const level = facilityLevel(state, id);
-  const growth = facilityBonus(def, level + 1) / facilityBonus(def, level);
+  const after = upgraded(state, id, 1);
+  const gain = (of: (s: GameState) => number) => of(after) - of(state);
   const perMatch = 72;
-  let income = 0;
-  if (def.boost === 'sponsorIncome') income = sponsorRate(state) * (growth - 1);
-  if (def.boost === 'prizeMoney') income = ((matchPrize(state, true) * 0.6) / perMatch) * (growth - 1);
-  if (def.boost === 'fanGain') income = sponsorRate(state) * 0.3 * (growth - 1);
-  // Cheaper drills are worth about as much as having that much more to spend on them.
-  if (def.boost === 'drillDiscount') income = sponsorRate(state) * 0.7 * (1 / growth - 1);
+  const income =
+    gain(sponsorRate) +
+    gain((s) => (matchPrize(s, true) * 0.6) / perMatch) +
+    // Cheaper drills are worth about as much as having that much more to spend on them.
+    gain((s) => (sponsorRate(state) * 0.7) / totalBonus(s, 'drillDiscount')) * totalBonus(state, 'drillDiscount');
   return {
     price: facilityPrice(id, level),
     buy: () => run(state, { type: 'build', facility: id, levels: 1 }).ok,

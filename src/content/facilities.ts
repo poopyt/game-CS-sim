@@ -2,7 +2,7 @@
  * Things you build at the club. Adding one here is all it takes: the price, the
  * effect, the save file and the screen all read from this table.
  */
-export const BOOSTS = ['sponsorIncome', 'prizeMoney', 'fanGain', 'drillDiscount'] as const;
+export const BOOSTS = ['sponsorIncome', 'prizeMoney', 'drillDiscount'] as const;
 export type BoostId = (typeof BOOSTS)[number];
 
 export interface FacilityDef {
@@ -41,7 +41,7 @@ export const FACILITIES = {
   studio: {
     name: 'Stream Studio',
     blurb: 'Two cameras, one ring light, a lot of personality.',
-    boost: 'fanGain',
+    boost: 'sponsorIncome',
     perLevel: 0.1,
     baseCost: 900,
     costGrowth: 1.18,

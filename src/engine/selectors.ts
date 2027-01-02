@@ -53,6 +53,11 @@ export function facilityLevel(state: GameState, id: FacilityId): number {
   return state.facilities[id] ?? 0;
 }
 
+/** The same club with so many more levels of an upgrade, or fewer: for working out what they are worth. */
+export function upgraded(state: GameState, id: FacilityId, levels: number): GameState {
+  return { ...state, facilities: { ...state.facilities, [id]: facilityLevel(state, id) + levels } };
+}
+
 export function facilityBonus(def: FacilityDef, level: number): number {
   return 1 + (def.boost === 'drillDiscount' ? -1 : 1) * def.perLevel * level;
 }
@@ -68,11 +73,13 @@ export function legacyBonus(legacy: number | null): number {
  */
 export function bonuses(state: GameState, boost: BoostId): Bonus[] {
   const list: Bonus[] = [];
+  // Upgrades that do the same thing add up. Everything else multiplies.
+  let club = 1;
   for (const id of FACILITY_IDS) {
     const def: FacilityDef = FACILITIES[id];
-    const level = facilityLevel(state, id);
-    if (def.boost === boost && level > 0) list.push({ source: def.name, mult: facilityBonus(def, level) });
+    if (def.boost === boost) club += facilityBonus(def, facilityLevel(state, id)) - 1;
   }
+  if (club !== 1) list.push({ source: 'Club upgrades', mult: club });
   const legacy = legacyBonus(state.legacy);
   if (legacy !== 1 && (boost === 'sponsorIncome' || boost === 'prizeMoney')) list.push({ source: 'Legacy', mult: legacy });
   if (boost === 'sponsorIncome' && state.fans > 0) list.push({ source: 'Fans', mult: fanBonus(state.fans) });
@@ -201,7 +208,7 @@ export function seasonPrize(state: GameState, place: number): number {
 
 export function fansWon(state: GameState, won: boolean): number {
   const f = BALANCE.fans;
-  return (won ? f.win : f.loss) * Math.pow(f.perRank, state.league.rank) * totalBonus(state, 'fanGain');
+  return (won ? f.win : f.loss) * Math.pow(f.perRank, state.league.rank);
 }
 
 // --- Prices ----------------------------------------------------------------

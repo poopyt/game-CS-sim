@@ -252,6 +252,9 @@ button:disabled {
 .amounts {
   grid-auto-columns: 50px;
 }
+.chips {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
 .plans button {
   min-height: 54px;
 }
@@ -1035,6 +1038,16 @@ ol.feed li:last-child {
 .step .icon {
   width: 16px;
   height: 16px;
+}
+/* What club upgrades add runs into the thousands of percent, so it gets the whole width of the card. */
+.upgrade.long > .icon {
+  grid-row: 1;
+}
+.upgrade.long > h3 {
+  align-self: center;
+}
+.upgrade.long > .step {
+  grid-column: 1 / -1;
 }
 .step b {
   color: var(--text);
@@ -1974,13 +1987,23 @@ nav .lit {
   color: var(--soft);
 }
 
-/* Where an upgrade has the least room: the narrowest phones, and next to the match on a tablet. */
-@media (max-width: 359px), (min-width: 1000px) and (max-width: 1079px) {
+/* Where an upgrade has the least room: the narrowest phones, four in a row, and next to the match on a tablet. */
+@media (max-width: 359px), (min-width: 640px) and (max-width: 699px), (min-width: 1000px) and (max-width: 1079px) {
   .step {
     font-size: 15px;
   }
   .step .icon {
     margin: 0 -2px;
+  }
+  .upgrade h3 {
+    font-size: 17px;
+  }
+}
+/* On the narrowest phones, long names of leagues and rarities only fit in narrow letters. */
+@media (max-width: 359px) {
+  .track,
+  .listing .what {
+    font-family: var(--heads);
   }
 }
 /* On the card, up to three numbers and a button stand next to each other. */

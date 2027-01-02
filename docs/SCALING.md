@@ -64,25 +64,38 @@ With equal Power, the best plan against a team's soft spot wins clearly more oft
 
 ## The ladder
 
-`middle team = base + step × rank ^ bend`, which today is `184 + 28.8 × rank ^ 0.9`.
+`middle team = base + step × rank ^ bend`, which today is `184 + 29.1 × rank ^ 0.9`.
 
-Times are for a simulated player who opens the game six times a day for five minutes.
+Times are medians of eleven simulated players who open the game six times a day for five minutes.
 
 | Division | Middle team | To go up into it | Base income | Reached |
 | --- | --- | --- | --- | --- |
 | Back-Room LAN III | 184 | | $2/s | start |
-| Open Ladder III | 261 | 251 | $4.4/s | 17 min |
-| City Circuit III | 328 | 318 | $9.7/s | 68 min |
-| Regional League III | 392 | 382 | $21/s | 6 h |
-| National League III | 454 | 444 | $47/s | 15 h |
-| Contender Series III | 514 | 504 | $102/s | 23 h |
-| Continental League III | 572 | 562 | $225/s | day 2.8 |
-| Premier Circuit III | 630 | 620 | $494/s | day 6 |
-| Grand Tour III | 687 | 677 | $1,086/s | day 10.4 |
-| World League III | 743 | 733 | $2,385/s | day 22 |
-| World League I | 780 | 770 | $4,031/s | day 28 |
+| Open Ladder III | 262 | 252 | $4.4/s | 14 min |
+| City Circuit III | 330 | 320 | $9.7/s | 37 min |
+| Regional League III | 394 | 384 | $21/s | 3 h |
+| National League III | 456 | 446 | $47/s | 13 h |
+| Contender Series III | 517 | 507 | $102/s | 22 h |
+| Continental League III | 576 | 566 | $225/s | day 2.6 |
+| Premier Circuit III | 635 | 625 | $494/s | day 5.6 |
+| Grand Tour III | 692 | 682 | $1,086/s | day 11 |
+| World League III | 749 | 739 | $2,385/s | day 22 |
+| World League I | 787 | 777 | $4,031/s | day 27 |
 
 Teams in a group range from 16 points below the middle to 14 above. A gatekeeper has 8 points less than the middle of the league it guards, and plays a stronger version of its style.
+
+## Cash per second
+
+`cash per second = base income × club upgrades × eras × fans`
+
+| Part | How it grows |
+| --- | --- |
+| Base income | ×1.3 per division |
+| Club upgrades | +10% of the base for every level of the Partnerships Desk or the Stream Studio. Upgrades that pay for the same thing add up, so they compete for the same money. |
+| Eras | ×1.2 for having reached National League III, and 5% more for every division above it |
+| Fans | `(1 + fans / 100) ^ 0.1`: ten times as many fans bring a quarter more. They come from matches and start again from 0 in a new era. |
+
+Every upgrade has to be felt the second it is bought, in the cash per second, the prizes or the price of a drill, and a test checks each of them. The Stream Studio once brought fans instead. A level of it added nothing anybody could see, and the simulated players never noticed, because they only assumed that it paid.
 
 ## Scouting
 
@@ -107,14 +120,14 @@ A level the club has had in an earlier era costs a tenth of both. A player's pri
 
 | Player | Opens the game | First new era | Grand Tour | World League I | Visits with nothing to do |
 | --- | --- | --- | --- | --- | --- |
-| Devoted | 21 × 6 min a day | day 1.5 | day 7 | day 21 | 34% |
-| Regular | 6 × 5 min a day | day 1.5 | day 10 | day 28 | 5% |
-| Never writes a plan | 6 × 5 min | day 1 | day 14 | day 28 | 5% |
-| Tapper, buys whatever is cheapest | 6 × 5 min | day 2 | day 18 | day 36 | 0% |
-| Casual | 3 × 3 min a day | day 1.5 | day 19 | day 37 | 1% |
-| Never starts a new era | 6 × 5 min | | day 13 | day 39 | 49% |
+| Devoted | 21 × 6 min a day | day 1.5 | day 8 | day 19 | 35% |
+| Regular | 6 × 5 min a day | day 1.5 | day 11 | day 27 | 6% |
+| Never writes a plan | 6 × 5 min | day 1.5 | day 13 | day 30 | 7% |
+| Tapper, buys whatever is cheapest | 6 × 5 min | day 1.5 | day 15 | day 36 | 0% |
+| Casual | 3 × 3 min a day | day 1.5 | day 13 | day 33 | 0% |
+| Never starts a new era | 6 × 5 min | | day 11 | day 39 | 52% |
 
-Luck moves a single career by a few days, so compare medians. Win rates stay around 50% throughout, because every promotion finds equals again.
+These are medians of eleven careers each. Luck moves a single career by a few days. Win rates stay around 50% throughout, because every promotion finds equals again.
 
 Clout comes to about 1,600 in a month, and there is always something to spend it on.
 
@@ -132,40 +145,40 @@ A season is paid the same way, by how long the matches of the season before took
 
 **Why the match before?** By the time a match pays, everybody has seen how it went. If its own length counted, slowing down whenever we are ahead would bring in about 20% more prize money, and everybody would have to do it. Now the length is settled before anybody knows what it will be multiplied by. A little is left, because one-sided matches are short and the table shows who comes next: switching several times in every match, without a single mistake, makes 6 to 7% more prize money, which is about 4% of all income.
 
-World League I, by how fast somebody watches whenever the game is open (medians of thirteen careers):
+World League I, by how fast somebody watches whenever the game is open (medians of 11 to 26 careers):
 
 | | 2× | 1× | 0.5× |
 | --- | --- | --- | --- |
-| Regular, half an hour a day | day 28 | day 27 | day 28 |
-| Devoted, two hours a day | day 20 | day 20 | day 22 |
-| Left open for eight hours a day | day 21 | day 22 | day 21 |
+| Regular, half an hour a day | day 27 | day 28 | day 28 |
+| Devoted, two hours a day | day 19 | day 20 | day 20 |
+| Left open for eight hours a day | day 22 | day 21 | day 21 |
 
-No speed is a shortcut. A day more or less is luck; only the devoted lose about two days at 0.5×. Slow speeds are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 30 at 1× and 50 at 0.5×.
+No speed is a shortcut: a day more or less is luck. Slow speeds are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 33 at 1× and 48 at 0.5×.
 
 ## The tutorial
 
-It has three things to buy: an upgrade, a player and better scouts. Whatever cash is missing for them is a gift, about $530 for somebody who reads along and never more than $1,300. That does not move the climb. The first four divisions come after 4, 10, 29 and 32 minutes, and without the tutorial after 4, 8, 31 and 39 (medians of 200 careers).
+It has three things to buy: an upgrade, a player and better scouts. Whatever cash is missing for them is a gift, about $530 for somebody who reads along and never more than $1,300. That does not move the climb. The first four divisions come after 4, 10, 30 and 32 minutes, and without the tutorial after 4, 8, 32 and 38 (medians of 200 careers).
 
 ## What each number does
 
-A regular player, one change at a time, medians of three careers:
+A regular player, one change at a time, medians of five careers over 36 days:
 
 | Change | Best rank on day 14 | On day 28 | Grand Tour III | World League I |
 | --- | --- | --- | --- | --- |
-| **As it is** | **24** | **28** | **day 10** | **day 28** |
-| `ladder.step` 28 | 26 | 31 | day 7 | day 19 |
-| `ladder.step` 29.6 | 23 | 25 | day 15 | after day 30 |
-| `drills.costGrowth` 1.35 | 29 | 33 | day 5 | day 14 |
-| `drills.costGrowth` 1.45 | 22 | 25 | day 19 | after day 30 |
-| `income.perRank` 1.27 | 23 | 25 | day 15 | after day 30 |
-| `income.perRank` 1.33 | 26 | 30 | day 7 | day 20 |
-| `income.base` ×2 | 27 | 32 | day 8 | day 18 |
-| `time.awayPay` 1, full pay | 27 | 32 | day 7 | day 15 |
-| `time.awayPay` 0.25 | 23 | 26 | day 17 | after day 30 |
-| No income bonus from eras | 23 | 25 | day 17 | after day 30 |
-| `era.perRank` 1.08 | 25 | 32 | day 9 | day 18 |
-| No experience | 22 | 25 | day 20 | after day 30 |
-| `clout.minutes` 6, half the worth | 24 | 29 | day 13 | day 28 |
+| **As it is** | **24** | **29** | **day 11** | **day 26** |
+| `ladder.step` 28.3 | 26 | 31 | day 9 | day 20 |
+| `ladder.step` 29.9 | 23 | 26 | day 16 | after day 36 |
+| `drills.costGrowth` 1.35 | 27 | 33 | day 6 | day 16 |
+| `drills.costGrowth` 1.45 | 22 | 25 | day 18 | after day 36 |
+| `income.perRank` 1.27 | 23 | 26 | day 14 | after day 36 |
+| `income.perRank` 1.33 | 25 | 30 | day 10 | day 21 |
+| `income.base` ×2 | 26 | 31 | day 7 | day 19 |
+| `time.awayPay` 1, full pay | 27 | 31 | day 7 | day 16 |
+| `time.awayPay` 0.25 | 22 | 25 | day 19 | after day 36 |
+| No income bonus from eras | 23 | 25 | day 15 | after day 36 |
+| `era.perRank` 1.08 | 25 | 30 | day 9 | day 23 |
+| No experience | 22 | 25 | day 22 | after day 36 |
+| `clout.minutes` 6, half the worth | 24 | 28 | day 11 | day 30 |
 
 The growth rates are the sensitive ones. Move `ladder.step` in steps of 0.2 and the cost and income rates in steps of 0.01.
 
@@ -178,13 +191,15 @@ Only the distance between us and the opponents matters, so a new bonus can be ca
 3. Add `points / 20.7` to `ladder.step`. (20.7 is 29 ^ 0.9.)
 4. Run `npm run balance` and compare with the month above.
 
-Tried with double income, three careers each:
+Tried with double income, five careers each:
 
 | | World League I |
 | --- | --- |
-| As it is | day 28.2 / 28.1 / 28.9 |
-| Income doubled | day 17.6 / 16.6 / 19.1 |
-| Income doubled, `ladder.step` 30.0 | day 27.2 / 28.2 / 28.6 |
+| As it is | day 24 / 26 / 26 / 28 / 30 |
+| Income doubled | day 13 / 19 / 19 / 20 / 20 |
+| Income doubled, `ladder.step` 30.3 | day 22 / 23 / 23 / 27 / after 36 |
+
+The Stream Studio went the same way when it began to pay by the second: `ladder.step` rose from 28.8 to 29.1, and the month stayed a month.
 
 This assumes a bonus that grows steadily. One that arrives all at once will be felt when it arrives, which is often the point.
 
@@ -194,14 +209,14 @@ This assumes a bonus that grows steadily. One that arrives all at once will be f
 - **Pages are not strength.** They show more and do more. A month with eras ends about two divisions above a month without.
 - **Rarity depends on the scouts, and the scouts take time.** A rich club still waits for level 6.
 - **Promotion needs Power as well as a top-two finish.** Otherwise a long absence would hand a weak squad enough lucky seasons to strand it in a league where it only loses.
-- **Fans have diminishing returns,** so they never become the only thing worth building.
+- **Fans have diminishing returns,** and nothing that is for sale multiplies them.
 
 ## Changing it
 
 ```
 npm run balance                                          six players, 40 days
 npm run balance -- --profile regular --days 60 --seed 2
-npm run balance -- --set ladder.step=29.2                try a number without editing the file
+npm run balance -- --set ladder.step=29.5                try a number without editing the file
 npm run balance -- --set scout.4.cost=6e6                level 5 at half the price
 npm run balance -- --speed 0.5                           everybody watches at 0.5×
 ```

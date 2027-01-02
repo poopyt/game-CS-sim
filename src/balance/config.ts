@@ -59,7 +59,7 @@ export const BALANCE = {
      * players come in fast at first and ever more slowly after that.
      */
     base: 184,
-    step: 28.8,
+    step: 29.1,
     bend: 0.9,
     /** Weakest and strongest team in a group, relative to the middle. */
     weakest: -16,
