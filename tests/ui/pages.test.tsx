@@ -7,10 +7,12 @@ import { PAGE_IDS } from '../../src/content/pages.ts';
 import { ROLE_IDS } from '../../src/content/roles.ts';
 import { advance, newGame, readSave, Rng, rosterMax, run, sponsorRate, writeSave, type GameState } from '../../src/engine/index.ts';
 import { rollPlayer } from '../../src/engine/players.ts';
+import { tellRound } from '../../src/narration/commentary.ts';
 import { rate } from '../../src/narration/format.ts';
 import { Game } from '../../src/ui/app.tsx';
 import { Client } from '../../src/ui/client.ts';
 import { Broken, Elsewhere, Unreachable, Welcome, WhileAway } from '../../src/ui/cover.tsx';
+import { onAir, told } from '../../src/ui/on-air.ts';
 import type { SaveSlot } from '../../src/ui/storage.ts';
 import { clubAt, HOUR } from '../helpers.ts';
 
@@ -117,6 +119,30 @@ describe('pages', () => {
     expect(note).toContain(`+${rate(after - before)} cash per second`);
     expect(rate(after)).not.toBe(rate(before));
     expect(html()).toContain(`<span>+${rate(after)}/s</span>`);
+  });
+
+  it('tell a round while it is played, and never say more than can be seen', () => {
+    const state = clubAt(10, 6);
+    while (!state.match) advance(state, 1, quiet);
+    const client = open(state);
+    const rounds = new Set<number>();
+    for (let now = NOW; client.state.match?.seed === state.match.seed; now += 250) {
+      client.tick(now);
+      const moment = onAir(client, now)!;
+      // There is one panel for narrow screens and one for wide ones.
+      const panel = check(<Game client={client} now={now} page="home" />).split('<section class="live">')[1]!;
+      expect(panel.match(/class="arena"/g)).toHaveLength(1);
+      if (!moment.live) break;
+      const { show, done, progress } = moment;
+      const happened = tellRound(told(show), show.result.log[done]!, done).filter(({ at }) => at <= progress);
+      // Both sides' money comes first. What is left of the round before looks different.
+      const feed = panel.split('<ol class="feed">')[1]!.split('</ol>')[0]!;
+      const lines = [...feed.matchAll(/<li class="(?:us|them|neutral)">(?:<abbr.*?<\/abbr>)?(.*?)<\/li>/g)].map(([, text]) => text);
+      expect(lines).toHaveLength(Math.min(4, happened.length + 1));
+      if (happened.length) expect(lines[0]).toBe(happened.at(-1)!.text);
+      rounds.add(done);
+    }
+    expect(rounds.size).toBe(client.finished!.broadcast.result.rounds);
   });
 
   it('offer no way to pay for anything', () => {

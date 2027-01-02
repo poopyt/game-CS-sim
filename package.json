@@ -1,6 +1,6 @@
 {
   "name": "eco-round",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "A text-first idle esports manager. Nothing to buy.",
   "type": "module",

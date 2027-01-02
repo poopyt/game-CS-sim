@@ -1,6 +1,6 @@
 # Eco Round
 
-A text-first idle esports manager. Put five players in the right positions, pick a game plan for every kind of opponent, send out scouts, and climb from a back-room LAN to the World League. The squad keeps playing while you are away. Nothing is for sale: no shop, no ads, no energy, and a premium currency that can only be earned.
+A text-first idle esports manager. Put five players in the right positions, pick a game plan for every kind of opponent, send out scouts, and climb from a back-room LAN to the World League. Watch every round from above, on one of six maps. The squad keeps playing while you are away. Nothing is for sale: no shop, no ads, no energy, and a premium currency that can only be earned.
 
 It is an original game in the style of the idle shooter managers on the app stores. The teams, players, maps, portraits and numbers are its own. *Eco Round* is a working title, and the shooter everyone plays in it is called Breachline.
 
