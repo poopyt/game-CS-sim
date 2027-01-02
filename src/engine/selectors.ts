@@ -1,6 +1,7 @@
 import { BALANCE } from '../balance/config.ts';
 import { patchFor, type Patch } from '../content/eras.ts';
 import { FACILITIES, FACILITY_IDS, type BoostId, type FacilityDef, type FacilityId } from '../content/facilities.ts';
+import { HABIT_IDS, HABITS, type HabitId } from '../content/habits.ts';
 import { CHAPTER_IDS, PAGE_IDS, PAGES, type PageId } from '../content/pages.ts';
 import type { PlanId } from '../content/plans.ts';
 import { ROLE_IDS, type RoleId } from '../content/roles.ts';
@@ -122,6 +123,34 @@ export function experience(player: Player): number {
   return saturate(player.matches, BALANCE.players.experienceMax, BALANCE.players.experienceHalf);
 }
 
+/** Player upgrades open once, and stay open in every era after that. */
+export function habitsOpen(state: GameState): boolean {
+  return state.career.bestRank >= BALANCE.habits.unlockRank;
+}
+
+export function habitLevel(player: Player, id: HabitId): number {
+  return player.habits?.[id] ?? 0;
+}
+
+/** All the upgrades a player has had, added up. */
+export function habitLevels(player: Player): number {
+  return HABIT_IDS.reduce((sum, id) => sum + habitLevel(player, id), 0);
+}
+
+/** The same player with one more level of a habit. */
+export function withHabit(player: Player, id: HabitId): Player {
+  return { ...player, habits: { ...player.habits, [id]: habitLevel(player, id) + 1 } };
+}
+
+/** A player's stats as signed, with their upgrades. Experience is not upgraded. */
+function ownStats(player: Player): Stats {
+  if (!player.habits) return player.stats;
+  return eachStat((stat) => {
+    const percent = HABIT_IDS.reduce((sum, id) => sum + habitLevel(player, id) * HABITS[id].adds[stat], 0);
+    return player.stats[stat] * (1 + percent / 100);
+  });
+}
+
 /** The line-up after putting a player in a position. If they already start elsewhere, the two swap. */
 export function lineupWith(state: GameState, role: RoleId, playerId: number): GameState['lineup'] {
   const lineup = { ...state.lineup };
@@ -137,7 +166,8 @@ export function offPosition(player: Player, role: RoleId): boolean {
 }
 
 /**
- * What a player brings to a position: their own stats, before the team's drills.
+ * What a player brings to a position: their own stats, upgrades and experience
+ * included, before the team's drills.
  *
  * Out of position they lose a share of everything, on top of having the wrong
  * stats for the job. So an Entry makes a passable Sniper and a poor Captain.
@@ -145,17 +175,23 @@ export function offPosition(player: Player, role: RoleId): boolean {
  */
 export function statsIn(state: GameState, player: Player, role: RoleId): Stats {
   const extra = experience(player);
+  const own = ownStats(player);
   if (player.second === role && player.role !== role) {
-    const power = roleRating(player.stats, player.role);
-    return eachStat((stat) => player.stats[stat] + power * (build(role, stat) - build(player.role, stat)) + extra);
+    const power = roleRating(own, player.role);
+    return eachStat((stat) => own[stat] + power * (build(role, stat) - build(player.role, stat)) + extra);
   }
   const lost = offPosition(player, role) && !knows(state, 'flex') ? BALANCE.players.offPosition : 0;
-  return eachStat((stat) => (player.stats[stat] + extra) * (1 - lost));
+  return eachStat((stat) => (own[stat] + extra) * (1 - lost));
 }
 
 /** A player's Power in a position: the number on their card. */
 export function powerIn(state: GameState, player: Player, role: RoleId): number {
-  return Math.round(roleRating(statsIn(state, player, role), role));
+  return Math.round(exactPower(state, player, role));
+}
+
+/** The same before rounding, for what changes it by less than a point. */
+export function exactPower(state: GameState, player: Player, role: RoleId): number {
+  return roleRating(statsIn(state, player, role), role);
 }
 
 export function squadSheet(state: GameState, lineup = state.lineup, plan: PlanId = state.plans.allrounders): TeamSheet {
@@ -253,10 +289,18 @@ export function facilityMax(id: FacilityId): number {
   return def.max ?? Infinity;
 }
 
-/** What a club would ask for a player at our level, judged in their own position. */
+/** The next level of a habit, with `level` already there. */
+export function habitPrice(level: number): number {
+  return stepCost(BALANCE.habits.baseCost, BALANCE.habits.costGrowth, level);
+}
+
+/**
+ * What a club would ask for a player at our level, judged in their own position.
+ * Nobody pays for upgrades, or upgrading players to sell them would be a business.
+ */
 export function askingPrice(state: GameState, player: Player): number {
   const { priceMinutes, priceGrowth } = BALANCE.scouting;
-  const minutes = priceMinutes * Math.pow(priceGrowth, powerIn(state, player, player.role) - 40);
+  const minutes = priceMinutes * Math.pow(priceGrowth, powerIn(state, { ...player, habits: undefined }, player.role) - 40);
   return Math.ceil(minutes * 60 * baseIncome(state.league.rank));
 }
 

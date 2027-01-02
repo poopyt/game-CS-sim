@@ -104,6 +104,14 @@ describe('pages', () => {
     expect(html.match(/class="spot /g)).toHaveLength(5);
   });
 
+  it('lock player upgrades until they open, then offer them for the five', () => {
+    const squad = (rank: number) => check(<Game client={open(clubAt(rank, 3))} now={NOW} page="squad" />);
+    expect(squad(17)).toContain('Opens in Continental League III');
+    expect(squad(17)).not.toContain('Player to upgrade');
+    expect(squad(18)).toContain('Player to upgrade');
+    expect(squad(18)).toContain('0/20');
+  });
+
   it.each(['partnerships', 'studio'] as const)('say what the next level of the %s upgrade adds to the cash per second on top', (facility) => {
     const state = clubAt(22, 5);
     state.facilities = { partnerships: 81, travel: 72, studio: 54, coaches: 25 };

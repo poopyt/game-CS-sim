@@ -27,6 +27,7 @@ These are design rules. A feature that breaks one gets changed.
 | Matches | Every duel checks one stat of ours against theirs. Everyone has better and worse days, and you only see those afterwards. The commentary says which stat decided what. |
 | The picture | Every round is acted out from above on the map it is played on: who goes where, who shoots whom, the charge and the clock. There are six maps. |
 | Game plans | Four plans, one standing order per style of opponent. Each style is soft somewhere. |
+| Player upgrades | From Continental League III on, for good: four habits (Touching grass, Focus, Endurance, Aim routine) with five levels each, bought for one player at a time. All twenty make them about a third better, a good tenth above a new player of the next rarity. They stay with the player, into a new era too, and are gone when the player is sold. |
 | League | 30 named divisions, then an endless ladder. Going up takes a top-two finish and enough Power, and every new league has a gatekeeper to beat in a best of three. |
 | Scouts | Reports of 10 to 20 players every ten minutes. Ten scouting levels, from all Commons to 5% Legendary, each with a price and a building time. |
 | Goals | 23 missions, a checkpoint for every division, a daily login. |

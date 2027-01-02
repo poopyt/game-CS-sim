@@ -1,10 +1,12 @@
 import { FACILITY_IDS, type FacilityId } from '../src/content/facilities.ts';
+import { HABIT_IDS } from '../src/content/habits.ts';
 import { MISSION_IDS } from '../src/content/missions.ts';
 import { PAGE_IDS, type PageId } from '../src/content/pages.ts';
 import { ROLE_IDS } from '../src/content/roles.ts';
 import type { Speed } from '../src/content/speeds.ts';
 import { STAT_IDS } from '../src/content/stats.ts';
 import { STYLE_IDS, STYLES } from '../src/content/styles.ts';
+import { BALANCE } from '../src/balance/config.ts';
 import {
   advance,
   bench,
@@ -17,6 +19,10 @@ import {
   facilityMax,
   facilityPrice,
   facilityUnlocked,
+  exactPower,
+  habitLevel,
+  habitPrice,
+  habitsOpen,
   improvement,
   kept,
   matchPrize,
@@ -35,6 +41,7 @@ import {
   starter,
   totalBonus,
   upgraded,
+  withHabit,
   type GameState,
   type Player,
 } from '../src/engine/index.ts';
@@ -304,6 +311,27 @@ function listOptions(state: GameState): Option[] {
   ];
   for (const id of FACILITY_IDS) {
     if (facilityUnlocked(state, id) && facilityLevel(state, id) < facilityMax(id)) options.push(facilityOption(state, id));
+  }
+  if (habitsOpen(state)) options.push(...habitOptions(state));
+  return options;
+}
+
+/** Upgrades for the five who start. */
+function habitOptions(state: GameState): Option[] {
+  const options: Option[] = [];
+  for (const role of ROLE_IDS) {
+    const player = starter(state, role);
+    for (const habit of HABIT_IDS) {
+      const level = habitLevel(player, habit);
+      const price = habitPrice(level);
+      if (level >= BALANCE.habits.levels || price > state.cash) continue;
+      options.push({
+        price,
+        buy: () => run(state, { type: 'upgradePlayer', playerId: player.id, habit }).ok,
+        power: exactPower(state, withHabit(player, habit), role) - exactPower(state, player, role),
+        income: 0,
+      });
+    }
   }
   return options;
 }

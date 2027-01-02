@@ -9,7 +9,7 @@ import type { GameState } from './state.ts';
  * step that upgrades the previous version to migrate.ts, so no career is ever
  * lost to an update.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const MAGIC = 'eco-round';
 

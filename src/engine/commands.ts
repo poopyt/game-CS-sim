@@ -1,5 +1,7 @@
 import { BALANCE } from '../balance/config.ts';
 import type { FacilityId } from '../content/facilities.ts';
+import { HABITS, type HabitId } from '../content/habits.ts';
+import { rankName } from '../content/leagues.ts';
 import type { MissionId } from '../content/missions.ts';
 import { PAGES, type PageId } from '../content/pages.ts';
 import type { PlanId } from '../content/plans.ts';
@@ -25,6 +27,9 @@ import {
   facilityMax,
   facilityPrice,
   facilityUnlocked,
+  habitLevel,
+  habitPrice,
+  habitsOpen,
   holdSlots,
   knows,
   lineupWith,
@@ -36,6 +41,7 @@ import {
   rushPrice,
   sellPrice,
   slotPrice,
+  withHabit,
 } from './selectors.ts';
 import { breakBeats } from './speed.ts';
 import { bestFive, type Lineup } from './staff.ts';
@@ -49,6 +55,8 @@ export type Command =
   /** Spend everything on drills, always the cheapest one next. */
   | { type: 'drillEvenly' }
   | { type: 'build'; facility: FacilityId; levels: number }
+  /** A player upgrade: one more level of a habit. */
+  | { type: 'upgradePlayer'; playerId: number; habit: HabitId }
   // Picking the squad
   | { type: 'assign'; role: RoleId; playerId: number }
   | { type: 'bestFive' }
@@ -126,6 +134,20 @@ function carryOut(state: GameState, command: Command): Outcome {
       if (buy.levels === 0) return BROKE;
       state.cash -= buy.cost;
       state.facilities[facility] = level + buy.levels;
+      return OK;
+    }
+
+    case 'upgradePlayer': {
+      const { playerId, habit } = command;
+      if (!habitsOpen(state)) return no('Reach ' + rankName(BALANCE.habits.unlockRank) + ' first.');
+      const player = state.players.find((p) => p.id === playerId);
+      if (!player) return no('That player is not on your roster.');
+      const level = habitLevel(player, habit);
+      if (level >= BALANCE.habits.levels) return no(HABITS[habit].name + ' is as good as it gets.');
+      const price = habitPrice(level);
+      if (price > state.cash) return BROKE;
+      state.cash -= price;
+      player.habits = withHabit(player, habit).habits;
       return OK;
     }
 

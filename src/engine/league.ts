@@ -30,7 +30,13 @@ export function emptyTable(rank: number): TableRow[] {
 /** Power of the middle team at a rank. The spine of the whole difficulty curve. */
 export function rankPower(rank: number): number {
   const { base, step, bend } = BALANCE.ladder;
-  return base + step * Math.pow(rank, bend);
+  return base + step * Math.pow(rank, bend) + rankHabits(rank);
+}
+
+/** The part of that which cancels out player upgrades. Nothing below the rank where they open. */
+export function rankHabits(rank: number): number {
+  const { habits, habitsMax } = BALANCE.ladder;
+  return Math.min(habitsMax, habits * Math.max(0, rank - BALANCE.habits.unlockRank));
 }
 
 /**

@@ -1349,6 +1349,9 @@ ol.feed {
   position: sticky;
   bottom: 0;
   z-index: 1;
+  /* On a short screen it scrolls by itself: pinned to the bottom, its top would be out of reach. */
+  max-height: calc(100dvh - 190px);
+  overflow-y: auto;
   padding: 14px 12px;
   margin-inline: -12px;
   border-top: 2px solid var(--yellow);
@@ -1363,6 +1366,10 @@ ol.feed {
 }
 .bench .card {
   scroll-margin-bottom: 320px;
+}
+/* Two by two, also where the sheet is a narrow column. */
+.habits.upgrades {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .teach {
   display: grid;
@@ -1767,7 +1774,8 @@ section > .listings {
 .playbook section {
   padding: 0;
 }
-.playbook h3 small {
+.playbook h3 small,
+.inspect h3 small {
   color: var(--soft);
   font-family: Barlow, system-ui, sans-serif;
   font-weight: 400;
@@ -2227,6 +2235,7 @@ nav .lit {
   .inspect {
     position: relative;
     grid-area: 1 / 2;
+    max-height: none;
     padding: 12px;
     margin: 0;
     border-top: 0;

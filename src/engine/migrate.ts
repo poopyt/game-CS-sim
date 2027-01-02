@@ -1,19 +1,20 @@
 import { BALANCE } from '../balance/config.ts';
+import { HABIT_IDS } from '../content/habits.ts';
 import { rarity, TOP_RARITY } from '../content/rarities.ts';
 import { ROLE_IDS, type RoleId } from '../content/roles.ts';
 import { NORMAL_SPEED } from '../content/speeds.ts';
 import { eachStat, STAT_IDS } from '../content/stats.ts';
 import { clamp } from './curves.ts';
-import { emptyTable, rankPower } from './league.ts';
+import { emptyTable, rankHabits, rankPower } from './league.ts';
 import { freshCareer, newGame } from './new-game.ts';
 import { rollStats } from './players.ts';
 import { mixSeed, Rng } from './rng.ts';
 import { fileReport } from './scouting.ts';
-import { askingPrice, squadPower } from './selectors.ts';
+import { askingPrice, habitLevel, squadPower, starter, withHabit } from './selectors.ts';
 import type { GameState, Player } from './state.ts';
 
 /** MIGRATIONS[n] turns a version n state into a version n + 1 state. */
-export const MIGRATIONS: Record<number, (old: any) => any> = { 1: toVersion2, 2: toVersion3 };
+export const MIGRATIONS: Record<number, (old: any) => any> = { 1: toVersion2, 2: toVersion3, 3: toVersion4 };
 
 /** The parts of a version 1 save that still mean something. */
 interface Version1 {
@@ -79,7 +80,7 @@ function toVersion2(old: Version1): GameState {
   state.legacy = old.legacy;
 
   const trained = ROLE_IDS.reduce((sum, role) => sum + old.training[role] - 1, 0);
-  const drills = clamp(rankPower(rank) + 20 - squadPower(state), 0, trained);
+  const drills = clamp(rankPower(rank) - rankHabits(rank) + 20 - squadPower(state), 0, trained);
   state.drills = eachStat((stat) => Math.floor((drills + STAT_IDS.indexOf(stat)) / STAT_IDS.length));
 
   state.scouting.level = Math.min(8, 1 + Math.floor(rank / 3));
@@ -125,4 +126,23 @@ function toVersion3(old: any): GameState {
     lastMatchAt: breakBegan,
     stretch: 1,
   };
+}
+
+/**
+ * Version 3 had no player upgrades, and opponents from Continental League II up
+ * have become stronger because of them. Whoever is up there already gets as many
+ * levels for their five as it takes to keep up, so nobody loses ground overnight.
+ */
+function toVersion4(state: GameState): GameState {
+  const goal = squadPower(state) + rankHabits(state.league.rank);
+  for (let level = 0; level < BALANCE.habits.levels; level++) {
+    for (const habit of HABIT_IDS) {
+      for (const role of ROLE_IDS) {
+        if (squadPower(state) >= goal) return state;
+        const player = starter(state, role);
+        if (habitLevel(player, habit) === level) player.habits = withHabit(player, habit).habits;
+      }
+    }
+  }
+  return state;
 }

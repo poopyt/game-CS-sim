@@ -9,7 +9,7 @@ The global numbers live in [`src/balance/config.ts`](../src/balance/config.ts). 
 Strength is counted in points and grows by adding. Money grows by multiplying.
 
 - A player has five stats, mostly between 20 and 110. Their **Power** is the average of those stats, weighted by what their position needs.
-- **Team Power** is the five Powers added up, plus one point for every drill level. It starts around 200 and ends around 800.
+- **Team Power** is the five Powers added up, plus one point for every drill level. It starts around 200 and ends around 850.
 - Each division asks for about 20 points more than the last. Income grows ×1.3 per division, and a drill costs ×1.4 more per level.
 
 So every division costs more than it pays for, and the gap is closed by better players, experience, a better game plan, and what earlier eras left behind. That gap is what slows the climb down.
@@ -22,6 +22,7 @@ Small numbers are on purpose. A +9 on a card means the same on day one and on da
 | --- | --- | --- |
 | The five | about 400 | Rarity sets the average: 40, 49, 59, 70, 82 |
 | Experience | about 35 | Up to +8 on every stat, half of that after 300 matches |
+| Player upgrades | about 100 | Up to 35% on a player's own stats, from rank 18 on |
 | Drills | about 300 | One point of one stat per level |
 | Match-ups | −6 to about +30 | Plans, and the pages that improve them |
 
@@ -62,9 +63,33 @@ With equal Power, the best plan against a team's soft spot wins clearly more oft
 
 **Match-ups** put that in points: how much our plans are worth against the teams in this group. They count towards promotion, so a well-prepared squad goes up with less Power.
 
+## Player upgrades
+
+Four habits with five levels each, for one player at a time. They open once the club has reached Continental League III (rank 18) in any era, and stay open.
+
+| A level of | Attack | Defense | Reaction | Tactics | Nerve | Suits |
+| --- | --- | --- | --- | --- | --- | --- |
+| Touching grass | 1% | 1% | 1% | 1% | 4% | Lurker |
+| Focus | | | 3% | 6% | | Captain |
+| Endurance | | 6% | | | 3% | Support |
+| Aim routine | 6% | | 3% | | | Entry, Sniper |
+| **All four** | **7%** | **7%** | **7%** | **7%** | **7%** | |
+
+They raise the stats a player signed with, not experience or drills. All twenty levels add 35%, so a finished player is a little better than a new one of the next rarity:
+
+| | Common | Uncommon | Rare | Epic | Legendary |
+| --- | --- | --- | --- | --- | --- |
+| New | 40 | 49 | 59 | 70 | 82 |
+| Finished | 54 | 66 | 80 | 95 | 111 |
+| Next to a new one of the next rarity | ×1.10 | ×1.12 | ×1.14 | ×1.15 | |
+
+**Price:** $20M, $120M, $720M, $4.3B and $26B, the same for every habit, player and era. So a whole player costs $124B and a whole five $622B, between scouting levels 9 and 10. When upgrades open, the first level costs about twice as much per point as a drill. Selling a player brings nothing back for them.
+
+**What cancels them out:** teams get 5.5 points stronger for every rank above 18 (`ladder.habits`), up to 140. A higher `ladder.step` would have made the first days harder as well, when there is nothing to upgrade yet. Careers that were already up there when upgrades arrived got as many levels as it takes to keep up.
+
 ## The ladder
 
-`middle team = base + step × rank ^ bend`, which today is `184 + 29.1 × rank ^ 0.9`.
+`middle team = base + step × rank ^ bend + habits × ranks above 18`, which today is `184 + 29.1 × rank ^ 0.9 + 5.5 × ranks above 18`.
 
 Times are medians of 35 simulated players who open the game six times a day for five minutes.
 
@@ -77,10 +102,10 @@ Times are medians of 35 simulated players who open the game six times a day for 
 | National League III | 456 | 446 | $47/s | 13 h |
 | Contender Series III | 517 | 507 | $102/s | 23 h |
 | Continental League III | 576 | 566 | $225/s | day 2.7 |
-| Premier Circuit III | 635 | 625 | $494/s | day 5.6 |
-| Grand Tour III | 692 | 682 | $1,086/s | day 12 |
-| World League III | 749 | 739 | $2,385/s | day 23 |
-| World League I | 787 | 777 | $4,031/s | day 28 |
+| Premier Circuit III | 651 | 641 | $494/s | day 5.9 |
+| Grand Tour III | 725 | 715 | $1,086/s | day 12 |
+| World League III | 799 | 789 | $2,385/s | day 21 |
+| World League I | 847 | 837 | $4,031/s | day 28 |
 
 Teams in a group range from 16 points below the middle to 14 above. A gatekeeper has 8 points less than the middle of the league it guards, and plays a stronger version of its style.
 
@@ -120,12 +145,12 @@ A level the club has had in an earlier era costs a tenth of both. A player's pri
 
 | Player | Opens the game | First new era | Grand Tour | World League I | Visits with nothing to do |
 | --- | --- | --- | --- | --- | --- |
-| Devoted | 21 × 6 min a day | day 1.5 | day 8 | day 20 | 36% |
+| Devoted | 21 × 6 min a day | day 1.5 | day 8 | day 20 | 34% |
 | Regular | 6 × 5 min a day | day 1.5 | day 12 | day 28 | 4% |
-| Never writes a plan | 6 × 5 min | day 1.5 | day 13 | day 28 | 6% |
-| Tapper, buys whatever is cheapest | 6 × 5 min | day 1.5 | day 16 | day 35 | 0% |
-| Casual | 3 × 3 min a day | day 1.5 | day 15 | day 36 | 0% |
-| Never starts a new era | 6 × 5 min | | day 13 | day 43 | 53% |
+| Never writes a plan | 6 × 5 min | day 1.5 | day 13 | day 30 | 5% |
+| Tapper, buys whatever is cheapest | 6 × 5 min | day 1.5 | day 15 | day 33 | 0% |
+| Casual | 3 × 3 min a day | day 1.5 | day 13 | day 36 | 0% |
+| Never starts a new era | 6 × 5 min | | day 11 | after day 45 | 46% |
 
 These are medians of eleven careers each, and of 35 for the regular one. Luck moves a single career by a few days. Win rates stay around 50% throughout, because every promotion finds equals again.
 
@@ -145,7 +170,7 @@ A season is paid the same way, by how long the matches of the season before took
 
 **Why the match before?** By the time a match pays, everybody has seen how it went. If its own length counted, slowing down whenever we are ahead would bring in about 20% more prize money, and everybody would have to do it. Now the length is settled before anybody knows what it will be multiplied by. A little is left, because one-sided matches are short and the table shows who comes next: switching several times in every match, without a single mistake, makes 6 to 7% more prize money, which is about 4% of all income.
 
-World League I, by how fast somebody watches whenever the game is open (medians of 11 to 35 careers):
+World League I, by how fast somebody watches whenever the game is open (medians of 11 to 35 careers, before player upgrades):
 
 | | 2× | 1× | 0.5× |
 | --- | --- | --- | --- |
@@ -161,7 +186,7 @@ It has three things to buy: an upgrade, a player and better scouts. Whatever cas
 
 ## What each number does
 
-A regular player, one change at a time, medians of eleven careers over 36 days:
+A regular player, one change at a time, medians of eleven careers over 36 days. Measured before player upgrades, so read it for how much each number moves:
 
 | Change | Best rank on day 14 | On day 28 | Grand Tour III | World League I |
 | --- | --- | --- | --- | --- |
@@ -190,6 +215,8 @@ Only the distance between us and the opponents matters, so a new bonus can be ca
 2. Doubling all income counts as about 25 points, and ×1.5 as about 12.
 3. Add `points / 20.7` to `ladder.step`. (20.7 is 29 ^ 0.9.)
 4. Run `npm run balance` and compare with the month above.
+
+A bonus that only opens further up gets a term of its own that starts there, like `ladder.habits`. Otherwise everybody pays for it from the first minute.
 
 Tried with double income, five careers each:
 

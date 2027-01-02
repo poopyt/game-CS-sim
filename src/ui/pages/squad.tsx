@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BALANCE } from '../../balance/config.ts';
+import { HABIT_IDS, HABITS, type HabitDef, type HabitId } from '../../content/habits.ts';
+import { rankName } from '../../content/leagues.ts';
 import { ROLE_IDS, ROLES, type RoleId } from '../../content/roles.ts';
-import { STAT_IDS } from '../../content/stats.ts';
+import { STAT_IDS, STATS } from '../../content/stats.ts';
 import {
   bench,
   drillPower,
+  exactPower,
   experience,
+  habitLevel,
+  habitLevels,
+  habitPrice,
+  habitsOpen,
   isOpen,
   knows,
   lineupWith,
@@ -21,11 +28,12 @@ import {
   starter,
   statsIn,
   teamStats,
+  withHabit,
   type GameState,
   type Player,
 } from '../../engine/index.ts';
 import { compact, count, money } from '../../narration/format.ts';
-import { Change, Choice, PriceButton, Rarity, Section, StatRow, SureButton, type PageProps } from '../bits.tsx';
+import { Change, Choice, PriceButton, Rarity, Section, StatRow, SureButton, UpgradeCard, type PageProps } from '../bits.tsx';
 import { PlayerCard } from '../cards.tsx';
 import type { Client } from '../client.ts';
 import { part, stepOf } from '../guide.tsx';
@@ -33,7 +41,13 @@ import { Icon } from '../icons.tsx';
 
 export function SquadPage({ client }: PageProps) {
   const { state } = client;
-  const [chosenId, choose] = useState<number | null>(null);
+  const [chosenId, setChosen] = useState<number | null>(null);
+  /** The sheet can open at the upgrades right away. */
+  const [upgrading, setUpgrading] = useState(false);
+  const choose = (id: number | null, upgrades = false) => {
+    setChosen(id);
+    setUpgrading(upgrades);
+  };
   const chosen = state.players.find((p) => p.id === chosenId) ?? null;
   const now = useRef({ client, chosen });
   now.current = { client, chosen };
@@ -128,7 +142,10 @@ export function SquadPage({ client }: PageProps) {
           )}
         </div>
       </Section>
-      {everything && chosen && <Inspect key={chosen.id} client={client} player={chosen} done={() => choose(null)} />}
+      {everything && <Upgrades state={state} chosen={upgrading ? chosen : null} pick={(id) => choose(id, true)} />}
+      {everything && chosen && (
+        <Inspect key={chosen.id} client={client} player={chosen} upgrading={upgrading} setUpgrading={setUpgrading} done={() => choose(null)} />
+      )}
     </div>
   );
 }
@@ -202,14 +219,101 @@ function TeamStats({ state }: { state: GameState }) {
   );
 }
 
+const MOST_UPGRADES = HABIT_IDS.length * BALANCE.habits.levels;
+
+/** How far everybody in the five has got with their upgrades, and the way to buy more. */
+function Upgrades({ state, chosen, pick }: { state: GameState; chosen: Player | null; pick: (id: number) => void }) {
+  const open = habitsOpen(state);
+  return (
+    <Section title="Player upgrades" aside={open ? undefined : <Icon id="lock" />}>
+      <p class="facts">
+        {open
+          ? 'Good habits for one player at a time. They stay with the player, into the next era too, and are gone when you sell them.'
+          : 'Better habits for single players. Opens in ' + rankName(BALANCE.habits.unlockRank) + ', and stays open in every era after that.'}
+      </p>
+      {open && (
+        <Choice
+          label="Player to upgrade"
+          value={ROLE_IDS.find((role) => state.lineup[role] === chosen?.id) ?? null}
+          pick={(role) => pick(state.lineup[role])}
+          options={ROLE_IDS.map((role) => ({ id: role, name: ROLES[role].short, note: habitLevels(starter(state, role)) + '/' + MOST_UPGRADES }))}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** The four habits of one player, judged in the position they are shown in. */
+function Habits({ client, player, role }: { client: Client; player: Player; role: RoleId }) {
+  const { state } = client;
+  return (
+    <ul class="upgrades habits">
+      {HABIT_IDS.map((id) => {
+        const { name, blurb }: HabitDef = HABITS[id];
+        const level = habitLevel(player, id);
+        const title = name + ' ' + level + '/' + BALANCE.habits.levels;
+        // A level can be worth less than a point, so this is the one place that shows tenths.
+        const power = exactPower(state, player, role).toFixed(1);
+        if (level >= BALANCE.habits.levels) {
+          return (
+            <li key={id} class="upgrade">
+              <Icon id={id} />
+              <h3>{title}</h3>
+              <p class="step">
+                <b>Done</b>
+              </p>
+              <p class="note">{blurb}</p>
+            </li>
+          );
+        }
+        return (
+          <UpgradeCard
+            key={id}
+            icon={id}
+            name={title}
+            from={power}
+            to={exactPower(state, withHabit(player, id), role).toFixed(1)}
+            note={adds(id)}
+            button={
+              <PriceButton
+                label={'Upgrade ' + player.handle + ', ' + name + ' to level ' + (level + 1)}
+                price={habitPrice(level)}
+                have={state.cash}
+                press={() => client.send({ type: 'upgradePlayer', playerId: player.id, habit: id })}
+              />
+            }
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What a level adds, in words: the stats it is about, then the rest. */
+function adds(id: HabitId): string {
+  const { adds }: HabitDef = HABITS[id];
+  const some = STAT_IDS.filter((stat) => adds[stat] > 1).sort((a, b) => adds[b] - adds[a]);
+  const rest = STAT_IDS.some((stat) => adds[stat] === 1) ? ', +1% the rest' : '';
+  return some.map((stat) => '+' + adds[stat] + '% ' + STATS[stat].name).join(', ') + rest;
+}
+
 /** One player up close, in a sheet within reach of the thumb, and everything that can be done with them. */
-function Inspect({ client, player, done }: { client: Client; player: Player; done: () => void }) {
+function Inspect(props: {
+  client: Client;
+  player: Player;
+  upgrading: boolean;
+  setUpgrading: (on: boolean) => void;
+  done: () => void;
+}) {
+  const { client, player, upgrading, setUpgrading, done } = props;
   const { state } = client;
   const [teaching, setTeaching] = useState<RoleId | 'open' | null>(null);
   const at = ROLE_IDS.find((role) => state.lineup[role] === player.id);
   const shown = at ?? player.role;
   const extra = Math.round(experience(player));
   const before = squadPower(state);
+  const stats = statsIn(state, player, shown);
+  const upgrades = habitLevels(player);
 
   // The sheet must not hide the card it is about.
   useEffect(() => {
@@ -229,14 +333,29 @@ function Inspect({ client, player, done }: { client: Client; player: Player; don
           <Icon id="close" />
         </button>
       </h2>
-      <StatRow stats={statsIn(state, player, shown)} keys={(stat) => ROLES[shown].weights[stat] >= 0.25} bars={110} />
-      <p class="facts">
-        {player.matches === 0
-          ? 'Has not played for us yet.'
-          : count(player.matches, 'match', 'matches') + ', ' + (player.ratingSum / player.matches).toFixed(2) + ' rating, ' + compact(player.kills) + ' kills.'}
-        {extra > 0 && ' Experience adds ' + extra + ' to every stat.'}
-      </p>
-      {teaching === null ? (
+      <StatRow stats={stats} keys={(stat) => ROLES[shown].weights[stat] >= 0.25} bars={Math.max(110, ...STAT_IDS.map((stat) => stats[stat]))} />
+      {!upgrading && (
+        <p class="facts">
+          {player.matches === 0
+            ? 'Has not played for us yet.'
+            : count(player.matches, 'match', 'matches') + ', ' + (player.ratingSum / player.matches).toFixed(2) + ' rating, ' + compact(player.kills) + ' kills.'}
+          {extra > 0 && ' Experience adds ' + extra + ' to every stat.'}
+          {upgrades > 0 && ' ' + upgrades + ' of ' + MOST_UPGRADES + ' upgrades.'}
+        </p>
+      )}
+      {upgrading ? (
+        <>
+          <h3>
+            Upgrades <small>Power as {ROLES[shown].name}</small>
+          </h3>
+          <Habits client={client} player={player} role={shown} />
+          <div class="actions">
+            <button type="button" class="ghost" onClick={() => setUpgrading(false)}>
+              Back
+            </button>
+          </div>
+        </>
+      ) : teaching === null ? (
         <>
           <h3>{at ? 'Move to' : 'Swap in as'}</h3>
           <Choice
@@ -257,6 +376,11 @@ function Inspect({ client, player, done }: { client: Client; player: Player; don
             <button type="button" class="ghost" onClick={() => setTeaching('open')}>
               Teach a position
             </button>
+            {habitsOpen(state) && (
+              <button type="button" class="ghost" onClick={() => setUpgrading(true)}>
+                Upgrade
+              </button>
+            )}
           </div>
         </>
       ) : (
