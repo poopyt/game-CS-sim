@@ -88,8 +88,8 @@ export interface MatchResult {
 
 export const TEAM_SIZE = 5;
 
-/** Bump when a rule below changes, or how strong opponents are, so a match saved half-way is replayed, not misreported. */
-export const SIM_VERSION = 4;
+/** Bump when a rule below changes, or how strong opponents are, or how long a round takes, so a match saved half-way is replayed, not misreported. */
+export const SIM_VERSION = 5;
 
 const RULES = {
   half: 12,

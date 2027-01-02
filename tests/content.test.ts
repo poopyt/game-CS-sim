@@ -102,7 +102,7 @@ describe('commentary', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const match = { home, away, map: MAP_IDS[seed % MAP_IDS.length]!, seed };
       for (const [i, round] of playMatch({ ...match, favours: null }, true).log.entries()) {
-        const { lines } = tellRound(match, round, i);
+        const lines = tellRound(match, round, i);
         const last = lines.at(-1)!;
         ends.add(round.end);
         expect(last.side).toBe(round.winner === 0 ? 'us' : 'them');

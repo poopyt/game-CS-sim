@@ -4,7 +4,7 @@ export interface MapDef {
   blurb: string;
   /** Positive favours defenders. Kept small so sides matter without deciding games. */
   defense: number;
-  /** Callouts, used by the commentary. */
+  /** Callouts, used by the commentary. Where they are is in `floors.ts`. */
   spots: readonly string[];
 }
 

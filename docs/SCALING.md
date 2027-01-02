@@ -21,7 +21,7 @@ Small numbers are on purpose. A +9 on a card means the same on day one and on da
 | Part | Worth at the top | How it grows |
 | --- | --- | --- |
 | The five | about 400 | Rarity sets the average: 40, 49, 59, 70, 82 |
-| Experience | about 35 | Up to +8 on every stat, half of that after 400 matches |
+| Experience | about 35 | Up to +8 on every stat, half of that after 300 matches |
 | Player upgrades | about 100 | Up to 35% on a player's own stats, from rank 18 on |
 | Drills | about 300 | One point of one stat per level |
 | Match-ups | −6 to about +30 | Plans, and the pages that improve them |
@@ -85,27 +85,27 @@ They raise the stats a player signed with, not experience or drills. All twenty 
 
 **Price:** $20M, $120M, $720M, $4.3B and $26B, the same for every habit, player and era. So a whole player costs $124B and a whole five $622B, between scouting levels 9 and 10. When upgrades open, the first level costs about twice as much per point as a drill. Selling a player brings nothing back for them.
 
-**What cancels them out:** teams get 6 points stronger for every rank above 18 (`ladder.habits`), up to 140. A higher `ladder.step` would have made the first days harder as well, when there is nothing to upgrade yet. Careers that were already up there when upgrades arrived got as many levels as it takes to keep up.
+**What cancels them out:** teams get 5.5 points stronger for every rank above 18 (`ladder.habits`), up to 140. A higher `ladder.step` would have made the first days harder as well, when there is nothing to upgrade yet. Careers that were already up there when upgrades arrived got as many levels as it takes to keep up.
 
 ## The ladder
 
-`middle team = base + step × rank ^ bend + habits × ranks above 18`, which today is `184 + 29.1 × rank ^ 0.9 + 6 × ranks above 18`.
+`middle team = base + step × rank ^ bend + habits × ranks above 18`, which today is `184 + 29.1 × rank ^ 0.9 + 5.5 × ranks above 18`.
 
-Times are medians of eleven simulated players who open the game six times a day for five minutes.
+Times are medians of 35 simulated players who open the game six times a day for five minutes.
 
 | Division | Middle team | To go up into it | Base income | Reached |
 | --- | --- | --- | --- | --- |
 | Back-Room LAN III | 184 | | $2/s | start |
-| Open Ladder III | 262 | 252 | $4.4/s | 14 min |
-| City Circuit III | 330 | 320 | $9.7/s | 37 min |
-| Regional League III | 394 | 384 | $21/s | 3 h |
+| Open Ladder III | 262 | 252 | $4.4/s | 16 min |
+| City Circuit III | 330 | 320 | $9.7/s | 42 min |
+| Regional League III | 394 | 384 | $21/s | 3.5 h |
 | National League III | 456 | 446 | $47/s | 13 h |
-| Contender Series III | 517 | 507 | $102/s | 22 h |
-| Continental League III | 576 | 566 | $225/s | day 2.6 |
-| Premier Circuit III | 653 | 643 | $494/s | day 5.9 |
-| Grand Tour III | 728 | 718 | $1,086/s | day 11 |
-| World League III | 803 | 793 | $2,385/s | day 21 |
-| World League I | 853 | 843 | $4,031/s | day 28 |
+| Contender Series III | 517 | 507 | $102/s | 23 h |
+| Continental League III | 576 | 566 | $225/s | day 2.7 |
+| Premier Circuit III | 651 | 641 | $494/s | day 5.9 |
+| Grand Tour III | 725 | 715 | $1,086/s | day 12 |
+| World League III | 799 | 789 | $2,385/s | day 21 |
+| World League I | 847 | 837 | $4,031/s | day 28 |
 
 Teams in a group range from 16 points below the middle to 14 above. A gatekeeper has 8 points less than the middle of the league it guards, and plays a stronger version of its style.
 
@@ -145,24 +145,24 @@ A level the club has had in an earlier era costs a tenth of both. A player's pri
 
 | Player | Opens the game | First new era | Grand Tour | World League I | Visits with nothing to do |
 | --- | --- | --- | --- | --- | --- |
-| Devoted | 21 × 6 min a day | day 1.5 | day 8 | day 22 | 36% |
-| Regular | 6 × 5 min a day | day 1.5 | day 11 | day 28 | 4% |
-| Never writes a plan | 6 × 5 min | day 1.5 | day 13 | day 28 | 3% |
-| Tapper, buys whatever is cheapest | 6 × 5 min | day 1.5 | day 14 | day 33 | 0% |
-| Casual | 3 × 3 min a day | day 1.5 | day 15 | day 34 | 0% |
-| Never starts a new era | 6 × 5 min | | day 13 | after day 45 | 46% |
+| Devoted | 21 × 6 min a day | day 1.5 | day 8 | day 20 | 34% |
+| Regular | 6 × 5 min a day | day 1.5 | day 12 | day 28 | 4% |
+| Never writes a plan | 6 × 5 min | day 1.5 | day 13 | day 30 | 5% |
+| Tapper, buys whatever is cheapest | 6 × 5 min | day 1.5 | day 15 | day 33 | 0% |
+| Casual | 3 × 3 min a day | day 1.5 | day 13 | day 36 | 0% |
+| Never starts a new era | 6 × 5 min | | day 11 | after day 45 | 46% |
 
-These are medians of eleven careers each. Luck moves a single career by a few days. Win rates stay around 50% throughout, because every promotion finds equals again.
+These are medians of eleven careers each, and of 35 for the regular one. Luck moves a single career by a few days. Win rates stay around 50% throughout, because every promotion finds equals again.
 
-Clout comes to about 1,600 in a month, and there is always something to spend it on.
+Clout comes to about 1,550 in a month, and there is always something to spend it on.
 
 ## Match speed
 
 | | A round | A break | A match with its break | A season of seven | Prizes and fans |
 | --- | --- | --- | --- | --- | --- |
-| 2×, the normal speed | 3 s | 6 s | 69 s | 8 min | ×1 |
-| 1× | 6 s | 12 s | 2 min 20 s | 16 min | ×2 |
-| 0.5× | 12 s | 24 s | 4 min 40 s | 32 min | ×4 |
+| 2×, the normal speed | 4 s | 8 s | 92 s | 11 min | ×1 |
+| 1× | 8 s | 16 s | 3 min 4 s | 21 min | ×2 |
+| 0.5× | 16 s | 32 s | 6 min 8 s | 43 min | ×4 |
 
 `prize = usual prize × how many times longer than normal the match before took`
 
@@ -170,40 +170,40 @@ A season is paid the same way, by how long the matches of the season before took
 
 **Why the match before?** By the time a match pays, everybody has seen how it went. If its own length counted, slowing down whenever we are ahead would bring in about 20% more prize money, and everybody would have to do it. Now the length is settled before anybody knows what it will be multiplied by. A little is left, because one-sided matches are short and the table shows who comes next: switching several times in every match, without a single mistake, makes 6 to 7% more prize money, which is about 4% of all income.
 
-World League I, by how fast somebody watches whenever the game is open (medians of 11 to 26 careers, before player upgrades):
+World League I, by how fast somebody watches whenever the game is open (medians of 11 to 35 careers, before player upgrades):
 
 | | 2× | 1× | 0.5× |
 | --- | --- | --- | --- |
-| Regular, half an hour a day | day 27 | day 28 | day 28 |
-| Devoted, two hours a day | day 19 | day 20 | day 20 |
-| Left open for eight hours a day | day 22 | day 21 | day 21 |
+| Regular, half an hour a day | day 28 | day 29 | day 30 |
+| Devoted, two hours a day | day 20 | day 21 | day 20 |
+| At it for eight hours a day, from ten to six | day 17 | day 18 | day 19 |
 
-No speed is a shortcut: a day more or less is luck. Slow speeds are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 24 minutes at 2×, 33 at 1× and 48 at 0.5×.
+No speed is a shortcut: a day or two more or less is luck. Slow speeds are felt in the first hour, where a division is a few matches long: Open Ladder I comes after 26 minutes at 2×, 37 at 1× and 81 at 0.5×.
 
 ## The tutorial
 
-It has three things to buy: an upgrade, a player and better scouts. Whatever cash is missing for them is a gift, about $530 for somebody who reads along and never more than $1,300. That does not move the climb. The first four divisions come after 4, 10, 30 and 32 minutes, and without the tutorial after 4, 8, 32 and 38 (medians of 200 careers).
+It has three things to buy: an upgrade, a player and better scouts. Whatever cash is missing for them is a gift, about $380 for somebody who reads along and never more than $1,300. That does not move the climb. The first four promotions come after about 5, 9, 16 and 23 minutes, with the tutorial and without (medians of 200 careers).
 
 ## What each number does
 
-A regular player, one change at a time, medians of five careers over 36 days. Measured before player upgrades, so read it for how much each number moves:
+A regular player, one change at a time, medians of eleven careers over 36 days. Measured before player upgrades, so read it for how much each number moves:
 
 | Change | Best rank on day 14 | On day 28 | Grand Tour III | World League I |
 | --- | --- | --- | --- | --- |
-| **As it is** | **24** | **29** | **day 11** | **day 26** |
-| `ladder.step` 28.3 | 26 | 31 | day 9 | day 20 |
-| `ladder.step` 29.9 | 23 | 26 | day 16 | after day 36 |
-| `drills.costGrowth` 1.35 | 27 | 33 | day 6 | day 16 |
-| `drills.costGrowth` 1.45 | 22 | 25 | day 18 | after day 36 |
-| `income.perRank` 1.27 | 23 | 26 | day 14 | after day 36 |
+| **As it is** | **24** | **28** | **day 12** | **day 29** |
+| `ladder.step` 28.3 | 26 | 31 | day 8 | day 20 |
+| `ladder.step` 29.9 | 23 | 25 | day 17 | after day 36 |
+| `drills.costGrowth` 1.35 | 27 | 32 | day 6 | day 16 |
+| `drills.costGrowth` 1.45 | 22 | 24 | day 22 | after day 36 |
+| `income.perRank` 1.27 | 23 | 26 | day 15 | after day 36 |
 | `income.perRank` 1.33 | 25 | 30 | day 10 | day 21 |
-| `income.base` ×2 | 26 | 31 | day 7 | day 19 |
-| `time.awayPay` 1, full pay | 27 | 31 | day 7 | day 16 |
-| `time.awayPay` 0.25 | 22 | 25 | day 19 | after day 36 |
-| No income bonus from eras | 23 | 25 | day 15 | after day 36 |
-| `era.perRank` 1.08 | 25 | 30 | day 9 | day 23 |
-| No experience | 22 | 25 | day 22 | after day 36 |
-| `clout.minutes` 6, half the worth | 24 | 28 | day 11 | day 30 |
+| `income.base` ×2 | 27 | 31 | day 8 | day 18 |
+| `time.awayPay` 1, full pay | 27 | 31 | day 8 | day 17 |
+| `time.awayPay` 0.25 | 23 | 25 | day 16 | after day 36 |
+| No income bonus from eras | 23 | 25 | day 18 | after day 36 |
+| `era.perRank` 1.08 | 24 | 30 | day 11 | day 23 |
+| No experience | 22 | 24 | day 22 | after day 36 |
+| `clout.minutes` 6, half the worth | 24 | 28 | day 13 | day 29 |
 
 The growth rates are the sensitive ones. Move `ladder.step` in steps of 0.2 and the cost and income rates in steps of 0.01.
 
@@ -222,9 +222,9 @@ Tried with double income, five careers each:
 
 | | World League I |
 | --- | --- |
-| As it is | day 24 / 26 / 26 / 28 / 30 |
-| Income doubled | day 13 / 19 / 19 / 20 / 20 |
-| Income doubled, `ladder.step` 30.3 | day 22 / 23 / 23 / 27 / after 36 |
+| As it is | day 25 / 28 / 29 / 29 / 30 |
+| Income doubled | day 15 / 16 / 17 / 20 / 22 |
+| Income doubled, `ladder.step` 30.3 | day 26 / 27 / 30 / 31 / 33 |
 
 The Stream Studio went the same way when it began to pay by the second: `ladder.step` rose from 28.8 to 29.1, and the month stayed a month.
 
@@ -233,7 +233,7 @@ This assumes a bonus that grows steadily. One that arrives all at once will be f
 ## What keeps it from running away
 
 - **Eras pay for a record, not for repeating.** Pages and the income bonus come from the best rank ever banked, so short eras over and over earn nothing.
-- **Pages are not strength.** They show more and do more. A month with eras ends about two divisions above a month without.
+- **Pages are not strength.** They show more and do more. A month with eras ends about three divisions above a month without.
 - **Rarity depends on the scouts, and the scouts take time.** A rich club still waits for level 6.
 - **Promotion needs Power as well as a top-two finish.** Otherwise a long absence would hand a weak squad enough lucky seasons to strand it in a league where it only loses.
 - **Fans have diminishing returns,** and nothing that is for sale multiplies them.
@@ -249,6 +249,7 @@ npm run balance -- --speed 0.5                           everybody watches at 0.
 ```
 
 - **Length of the climb:** `ladder.step`, or `drills.costGrowth`.
+- **Length of a match:** `time.beatsPerRound` and `time.breakBeats`. Prizes, fans and experience come by the match. So `income.win`, `income.loss`, `income.places`, `fans.win` and `fans.loss` change by the same factor, and `players.experienceHalf` by the opposite one. Then the money per second stays what it was, and so does the month. Bump `SIM_VERSION` as well.
 - **The first hour:** `start.cash`, `income.base`, `drills.baseCost`, `ladder.base`.
 - **How much eras matter:** `era.perRank`, and what the pages in `content/pages.ts` do.
 

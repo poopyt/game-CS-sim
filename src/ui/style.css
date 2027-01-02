@@ -850,20 +850,53 @@ nav a[aria-current] .badge {
   color: var(--ink);
 }
 
+/* The match from above goes from edge to edge, and its result on top of it. */
+.picture {
+  display: grid;
+  margin-inline: -12px;
+  background: var(--ground);
+}
+.picture > * {
+  grid-area: 1 / 1;
+}
+.arena {
+  width: 100%;
+  aspect-ratio: 64 / 30;
+}
+.final {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 0 20px;
+  color: var(--soft);
+  text-align: center;
+  text-wrap: balance;
+}
+.final .score {
+  color: var(--text);
+  font-family: var(--heads);
+  font-weight: 700;
+  font-size: 54px;
+  line-height: 1;
+}
+.final .score b {
+  color: var(--yellow);
+  font-weight: 700;
+}
+
 .feed {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  /* Seven lines and not a pixel more, or a bit of the eighth would show. */
-  height: 191px;
+  /* Four lines. */
+  height: 112px;
   overflow: hidden;
+  line-height: 1.6;
 }
-/* Lines fill the box from the top. If they do not all fit, the newest stays in sight. */
+/* Newest last, from the top down. What does not fit whole moves to a second column, out of sight. */
 ol.feed {
+  flex-flow: column-reverse wrap;
   justify-content: flex-end;
-}
-ol.feed li:last-child {
-  margin-bottom: auto;
 }
 .feed li {
   display: grid;
@@ -871,8 +904,8 @@ ol.feed li:last-child {
   grid-template-columns: 34px minmax(0, 1fr);
   align-items: baseline;
   gap: 8px;
+  width: 100%;
   color: var(--soft);
-  line-height: 1.6;
 }
 .feed li.us {
   color: var(--text);
@@ -897,9 +930,28 @@ ol.feed li:last-child {
 .feed .neutral {
   display: block;
 }
+.feed .past {
+  opacity: 0.55;
+}
 .whistle {
-  gap: 10px;
   color: var(--soft);
+}
+/* On a phone held sideways the picture would fill the screen, so the words go next to it. */
+@media (min-width: 600px) and (max-width: 999px) and (max-height: 520px) {
+  .live {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-content: start;
+    column-gap: 12px;
+  }
+  .live > :is(h2, .more) {
+    grid-column: 1 / -1;
+  }
+  .live .picture {
+    grid-row: 2 / 4;
+    align-self: start;
+    margin-right: 0;
+  }
 }
 .checks {
   display: grid;
@@ -2026,9 +2078,6 @@ nav .lit {
 }
 /* A short screen: as much of the page as it takes to see what is lit. */
 @media (max-height: 600px) {
-  .guide ~ #page ol.feed {
-    height: 108px;
-  }
   .guide ~ #page [data-spot='upgrades'] .note {
     display: none;
   }
@@ -2203,6 +2252,9 @@ nav .lit {
 @media (prefers-reduced-motion: no-preference) {
   .feed li {
     animation: arrive 0.16s ease-out;
+  }
+  .final {
+    animation: rise 0.4s ease-out;
   }
   .toast,
   .inspect {

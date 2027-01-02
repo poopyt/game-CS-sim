@@ -193,7 +193,7 @@ describe('going up', () => {
 
   it('means waiting for a rematch after a lost play-off', () => {
     let checked = 0;
-    for (let seed = 1; seed <= 8; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const state = clubAt(8, seed);
       const seen = events(state, 12 * HOUR);
       const lost = seen.findIndex((e) => e.type === 'playoff' && !e.won);

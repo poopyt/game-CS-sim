@@ -1,20 +1,12 @@
 import { MAPS } from '../content/maps.ts';
 import { STAT_IDS, STATS } from '../content/stats.ts';
-import {
-  nextFixture,
-  paperChance,
-  REGULATION,
-  roundBeats,
-  squadPower,
-  tallyChecks,
-  type Buy,
-  type MatchResult,
-  type Round,
-} from '../engine/index.ts';
-import { tellChecks, tellRound, type Line, type Told } from '../narration/commentary.ts';
+import { nextFixture, paperChance, REGULATION, squadPower, tallyChecks, type Buy, type MatchResult, type Round } from '../engine/index.ts';
+import { sumUp, tellChecks, tellRound, type Line } from '../narration/commentary.ts';
 import { clock, compact, money, percent, signed } from '../narration/format.ts';
+import { Arena } from './arena.tsx';
 import { classes, type PageProps } from './bits.tsx';
 import type { Broadcast, Client } from './client.ts';
+import { onAir, told } from './on-air.ts';
 
 /** What each side brings into a round, as a sentence and its ending. */
 const BUYS: Record<Buy, [string, string]> = {
@@ -24,35 +16,7 @@ const BUYS: Record<Buy, [string, string]> = {
   full: ['A full buy', 'a full buy'],
 };
 /** Lines of commentary on screen. */
-const LINES = 7;
-
-/** Where a broadcast has got to. */
-interface Moment {
-  show: Broadcast;
-  live: boolean;
-  /** Rounds fully played. The one after that is happening now. */
-  done: number;
-  /** How far into the current round, from 0 to 1. */
-  progress: number;
-  score: [number, number];
-}
-
-/** What is on air: the match being played, or the one that just ended. */
-export function onAir(client: Client, now: number): Moment | null {
-  const live = client.broadcast();
-  const show = live ?? client.finished?.broadcast;
-  if (!show) return null;
-  const at = client.matchSeconds(now) / roundBeats(show.match.speed);
-  const done = live ? Math.min(Math.floor(at), show.result.rounds - 1) : show.result.rounds;
-  return { show, live: live !== null, done, progress: at - done, score: show.result.log[done - 1]?.score ?? [0, 0] };
-}
-
-const told = (show: Broadcast): Told => ({
-  home: show.match.us,
-  away: show.rival.sheet,
-  map: show.match.map,
-  seed: show.match.seed,
-});
+const LINES = 4;
 
 // --- On every page ---------------------------------------------------------
 
@@ -124,13 +88,17 @@ function Strip({ rounds }: { rounds: Round[] }) {
 
 // --- On the Home page ------------------------------------------------------
 
-/** The match in words: who shot whom, and which stat decided it. */
+/** The match from above and in words: who shot whom, and which stat decided it. */
 export function LivePanel({ client, now }: PageProps) {
   const moment = onAir(client, now);
   if (!moment) {
+    const next = nextFixture(client.state);
     return (
       <section class="live">
-        <h2>First match</h2>
+        <h2>First match {next && <small>On {MAPS[next.map].name}</small>}</h2>
+        <div class="picture">
+          <Arena client={client} />
+        </div>
         <ol class="feed">
           <li class="neutral">Cables untangled. Everybody is on the server.</li>
         </ol>
@@ -150,7 +118,11 @@ export function LivePanel({ client, now }: PageProps) {
           {MAPS[show.match.map].name}
         </small>
       </h2>
-      {round ? <Feed show={show} round={round} index={done} progress={progress} /> : <FinalWhistle client={client} />}
+      <div class="picture">
+        <Arena client={client} />
+        {!round && <FinalScore client={client} />}
+      </div>
+      {round ? <Feed show={show} done={done} progress={progress} /> : <FinalWhistle client={client} />}
       <CheckCells checks={checks} />
       <details class="more">
         <summary>Round by round</summary>
@@ -161,44 +133,38 @@ export function LivePanel({ client, now }: PageProps) {
   );
 }
 
-function Feed(props: { show: Broadcast; round: Round; index: number; progress: number }) {
-  const { show, round, index, progress } = props;
-  const story = tellRound(told(show), round, index).lines;
-  const shown = story.slice(0, Math.floor(progress * (story.length + 1.5)));
-  const first = Math.max(0, shown.length - LINES);
-  return (
-    <ol class="feed">
-      {shown.length < LINES && (
-        <li class="neutral">
-          {BUYS[round.buys[0]][0]} against {BUYS[round.buys[1]][1]}
-        </li>
-      )}
-      {shown.slice(first).map((line, i) => (
-        <FeedLine key={index + '-' + (first + i)} line={line} />
-      ))}
-    </ol>
-  );
+/** The latest lines, newest first. Those of the round before stay until there is something new to say. */
+function Feed({ show, done, progress }: { show: Broadcast; done: number; progress: number }) {
+  const lines = [done - 1, done].flatMap((index) => {
+    const round = show.result.log[index];
+    if (!round) return [];
+    const opening = { text: BUYS[round.buys[0]][0] + ' against ' + BUYS[round.buys[1]][1], side: 'neutral', check: null, at: 0 } as const;
+    return [opening, ...tellRound(told(show), round, index)]
+      .filter(({ at }) => index < done || at <= progress)
+      .map((line, i) => <FeedLine key={index + '-' + i} line={line} past={index < done} />);
+  });
+  return <ol class="feed">{lines.slice(-LINES).reverse()}</ol>;
 }
 
-function FeedLine({ line }: { line: Line }) {
+function FeedLine({ line, past }: { line: Line; past: boolean }) {
   return (
-    <li class={line.side}>
-      <abbr title={line.check ? 'Decided by ' + STATS[line.check].name : undefined}>{line.check && STATS[line.check].short}</abbr>
+    <li class={classes(line.side, past && 'past')}>
+      {line.side !== 'neutral' && (
+        <abbr title={line.check ? 'Decided by ' + STATS[line.check].name : undefined}>{line.check && STATS[line.check].short}</abbr>
+      )}
       {line.text}
     </li>
   );
 }
 
-/** Between two matches: what it paid, who stood out, and where it was won or lost. */
-function FinalWhistle({ client }: { client: Client }) {
-  const { broadcast, prize, fans, star } = client.finished!;
-  const { match, result } = broadcast;
+/** Over the last picture of a match: how it ended, and the form everybody was in. */
+function FinalScore({ client }: { client: Client }) {
+  const { match } = client.finished!.broadcast;
   return (
-    <div class="feed whistle">
-      <p>
-        {money(prize)} prize money and {compact(fans)} new fans. Best on the server: {star}.
+    <div class="final">
+      <p class="score">
+        <b>{match.score[0]}</b> : {match.score[1]}
       </p>
-      <p>{tellChecks(result.checks)}</p>
       <p>
         Form on the day:{' '}
         {match.us.fighters.map((f, i) => (
@@ -207,6 +173,22 @@ function FinalWhistle({ client }: { client: Client }) {
           </span>
         ))}
       </p>
+    </div>
+  );
+}
+
+/** Between two matches: what it paid, who stood out, and where it was won or lost. */
+function FinalWhistle({ client }: { client: Client }) {
+  const { broadcast, prize, fans, star } = client.finished!;
+  return (
+    <div class="feed whistle">
+      <p>
+        {money(prize)} prize money and {compact(fans)} new fans.
+      </p>
+      <p>Best on the server: {star}.</p>
+      {tellChecks(broadcast.result.checks).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
     </div>
   );
 }
@@ -279,7 +261,7 @@ function History({ show, done }: { show: Broadcast; done: number }) {
         .slice(0, done)
         .map((round, i) => (
           <li key={i} class={round.winner === 0 ? 'us' : 'them'}>
-            <b>{round.score.join(':')}</b> {tellRound(told(show), round, i).summary}
+            <b>{round.score.join(':')}</b> {sumUp(told(show), round)}
           </li>
         ))
         .reverse()}

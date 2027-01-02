@@ -35,7 +35,7 @@ export const STEPS = {
     page: 'home',
     spot: 'live',
     title: 'Your first match',
-    text: 'It plays by itself, and so does every match after it. The bar on top shows the score and both teams’ Power. More Power means a better chance to win.',
+    text: 'It plays by itself, like every match after it. Your team is in yellow. The bar on top shows the score and both teams’ Power. More Power wins more often.',
   },
   drill: {
     page: 'home',
