@@ -163,11 +163,15 @@ export class Client {
     this.announce();
   }
 
-  /** Seconds into the current match, with the fraction the engine does not track. */
+  /**
+   * Seconds into the current match, with the fraction the engine does not
+   * track. The next tick is always a little late, and the picture of the match
+   * should not stand still until it comes.
+   */
   matchSeconds(now: number): number {
     const { match, beat } = this.state;
     if (!match) return 0;
-    return beat - match.startedAt + Math.max(0, Math.min(0.999, (now - this.at) / 1000));
+    return beat - match.startedAt + Math.max(0, Math.min(1.5, (now - this.at) / 1000));
   }
 
   send(command: Command): Outcome {

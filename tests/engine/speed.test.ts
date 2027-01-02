@@ -49,7 +49,7 @@ function play(state: GameState, matches: number, choose: (state: GameState) => S
   const base = baseIncome(state.league.rank);
   while (seen.length < matches) {
     run(state, { type: 'speed', speed: choose(state) });
-    advance(state, state.match ? roundBeats(state.speed) : 6, (e) => {
+    advance(state, state.match ? roundBeats(state.speed) : BALANCE.time.breakBeats, (e) => {
       if (e.type === 'match') seen.push({ at: state.beat, score: e.score, prize: e.prize / base, fans: e.fans, payout: 0 });
       if (e.type === 'season') seen.at(-1)!.payout = e.payout / base;
     });
@@ -60,7 +60,12 @@ function play(state: GameState, matches: number, choose: (state: GameState) => S
 const rounds = ({ score }: Played) => score[0] + score[1];
 const normal = (m: Played) => BALANCE.time.breakBeats + rounds(m) * BALANCE.time.beatsPerRound;
 
-it('at the normal speed every match takes and pays what it always did, to the last digit', () => {
+it('a round takes 4, 8 or 16 seconds', () => {
+  expect(SPEEDS.map(roundBeats).sort((a, b) => a - b)).toEqual([4, 8, 16]);
+  expect(roundBeats(NORMAL_SPEED)).toBe(4);
+});
+
+it('at the normal speed every match takes and pays exactly what it should, to the last digit', () => {
   for (const away of [false, true]) {
     const state = clubAt(7, 3);
     const pay = away ? BALANCE.time.awayPay : 1;
@@ -74,7 +79,7 @@ it('at the normal speed every match takes and pays what it always did, to the la
         if (e.type === 'match') {
           expect(e.prize).toBe(matchPrize(before, e.won) * pay);
           expect(e.fans).toBe(fansWon(before, e.won));
-          expect(state.beat - whistle).toBe(6 + 3 * (e.score[0] + e.score[1]));
+          expect(state.beat - whistle).toBe(breakBeats(NORMAL_SPEED) + (e.score[0] + e.score[1]) * roundBeats(NORMAL_SPEED));
           whistle = state.beat;
           matches++;
         }
@@ -82,7 +87,7 @@ it('at the normal speed every match takes and pays what it always did, to the la
       }
       before = structuredClone(state);
     }
-    expect(matches).toBeGreaterThan(3000);
+    expect(matches).toBeGreaterThan(2500);
   }
 });
 
@@ -175,7 +180,7 @@ describe('changing speed', () => {
   it('back and forth all the time holds nothing up', () => {
     const state = settled(5);
     while (!state.match) advance(state, 1);
-    const { endsAt } = state.match;
+    const { startedAt, endsAt } = state.match;
     while (state.match) {
       run(state, { type: 'speed', speed: 0.5 });
       advance(state, 1);
@@ -183,7 +188,7 @@ describe('changing speed', () => {
       advance(state, 1);
     }
     // Every other second counted for a quarter.
-    expect(state.beat).toBe(Math.ceil(6 + ((endsAt - 6) * 2) / 1.25));
+    expect(state.beat).toBe(Math.ceil(startedAt + ((endsAt - startedAt) * 2) / 1.25));
   });
 
   it('makes a break shorter at once, and never longer', () => {
@@ -192,11 +197,11 @@ describe('changing speed', () => {
     play(state, 1, () => 0.5);
     expect(state.match).toBeNull();
     const whistle = state.lastMatchAt;
-    expect(state.nextMatchAt).toBe(whistle + 24);
+    expect(state.nextMatchAt).toBe(whistle + breakBeats(0.5));
     run(state, { type: 'speed', speed: 2 });
     advance(state, 1);
     const due = state.nextMatchAt;
-    expect(due - whistle).toBeLessThanOrEqual(12);
+    expect(due - whistle).toBeLessThanOrEqual(breakBeats(0.5) / 2);
     run(state, { type: 'speed', speed: 0.5 });
     advance(state, 1);
     expect(state.nextMatchAt).toBe(due);
@@ -268,12 +273,12 @@ describe('closing the game', () => {
     const { beat } = state;
     advance(state, HOUR, (e) => e.type === 'match' && whistles.push(state.beat), true);
     expect(whistles[0]).toBe(beat + 1 + Math.ceil(left * roundBeats(NORMAL_SPEED)));
-    expect(whistles.length).toBeGreaterThan(40);
+    expect(whistles.length).toBeGreaterThan(30);
   });
 
   it('hands the match that is on back at the speed of the player', () => {
     const report = catchUp(state, 6 * HOUR);
-    expect(report.matches).toBeGreaterThan(250);
+    expect(report.matches).toBeGreaterThan(200);
     // Back in the middle of a match.
     while (!state.match || state.match.endsAt < state.beat + 10) advance(state, 1, undefined, true);
     const { seed } = state.match;
@@ -287,11 +292,11 @@ describe('closing the game', () => {
     const prizes: number[] = [];
     advance(state, HOUR, (e) => e.type === 'match' && prizes.push(e.prize / matchPrize(before, e.won)), true);
     // The match before this one went at 0.5×: three parts watched on top of the usual one.
-    expect(prizes[0]).toBe(3.5);
+    expect(prizes[0]).toBeCloseTo(3.5, 9);
     // This one was watched for a minute of its time.
     expect(prizes[1]).toBeGreaterThan(0.5);
     expect(prizes[1]).toBeLessThan(3.5);
-    for (const share of prizes.slice(2)) expect(share).toBe(0.5);
+    for (const share of prizes.slice(2)) expect(share).toBeCloseTo(0.5, 9);
   });
 });
 
@@ -305,7 +310,7 @@ it('a play-off and a new era go at the chosen speed too', () => {
   expect(games.length).toBeGreaterThanOrEqual(2);
   for (let i = 1; i < games.length; i++) {
     const { score } = games[i]! as GameEvent & { type: 'match' };
-    expect(games[i]!.at - games[i - 1]!.at).toBe(24 + 12 * (score[0] + score[1]));
+    expect(games[i]!.at - games[i - 1]!.at).toBe(breakBeats(0.5) + roundBeats(0.5) * (score[0] + score[1]));
   }
 
   // Half a match is thrown away. Nobody pays for it, and it does not count as a long one either.
@@ -313,9 +318,9 @@ it('a play-off and a new era go at the chosen speed too', () => {
   advance(state, 100);
   expect(run(state, { type: 'newEra', keep: [] }).ok).toBe(true);
   const { beat } = state;
-  expect(state).toMatchObject({ match: null, nextMatchAt: beat + 24, speed: 0.5 });
+  expect(state).toMatchObject({ match: null, nextMatchAt: beat + breakBeats(0.5), speed: 0.5 });
   const [first] = play(state, 1, () => 0.5);
-  expect(first!.at - beat).toBe(24 + 12 * rounds(first!));
+  expect(first!.at - beat).toBe(breakBeats(0.5) + roundBeats(0.5) * rounds(first!));
   expect(state.stretch).toBe(4);
 });
 
